@@ -151,20 +151,20 @@ if __name__ == "__main__":
 
 ## Git 提交信息
 
-格式：`<type>(<scope>): <描述>`
+格式：`<type>: <描述>`
 
-- **scope** 可选，填改动所在的库/模块名，如 `argparse`、`parquet`、`numpy`。
+- **不带 scope 括号**，直接 `type: 描述`。
 - **描述**用中文，动词开头，不加句号，首行不超过 72 字。
-- **正文**（body）可选，空行隔开，一两句说清楚"为什么"即可，不要复述"改了什么"。
+- **正文**（body）可选，空行隔开，简洁概括"为什么"即可，不逐文件列。
 
 | type | 含义 | 例子 |
 |------|------|------|
-| **feat** | 新功能，用户能感知的新能力 | `feat(argparse): 新增子命令示例` |
-| **fix** | 修 bug | `fix(parquet): 修复压缩参数缺失` |
+| **feat** | 新功能，用户能感知的新能力 | `feat: 新增 Git 版本控制命令速查系列` |
+| **fix** | 修 bug | `fix: 修复压缩参数缺失` |
 | docs | 只改文档、注释、README | `docs: 补充目录设计说明` |
 | style | 格式、空格，不改逻辑 | `style: 统一 type 打印格式` |
-| **refactor** | 重构，既不加功能也不修 bug | `refactor(argparse): 拆分 demo 函数` |
-| **perf** | 性能优化，功能不变 | `perf(parquet): 换用 snappy 压缩` |
+| **refactor** | 重构，既不加功能也不修 bug | `refactor: 拆分 demo 函数` |
+| **perf** | 性能优化，功能不变 | `perf: 换用 snappy 压缩` |
 | test | 加/改测试代码 | `test: 补全 argparse 边界用例` |
 | build | 改构建系统、依赖 | `build: 升级 pyarrow 至 16.x` |
 | ci | 改 CI 流水线 | `ci: 新增 Windows 测试 job` |
@@ -174,7 +174,7 @@ if __name__ == "__main__":
 
 加粗为高频 type，其余按需使用。
 
-**工作方式**：提交说明由 Claude 生成文字，实际 `git commit` 由用户执行。
+**工作方式**：提交说明由 Claude 生成文字，实际 `git commit` 由用户执行（详见 [CLAUDE.md](CLAUDE.md)）。
 
 ---
 
