@@ -33,6 +33,59 @@ git branch -D feat/login          # 强制删除（未合并也删，慎用）
 git push origin --delete feat/login  # 删除远程分支
 ```
 
+### 实战：开发新功能的完整流程
+
+```bash
+# 1. 从 main 创建功能分支
+git switch main
+git pull                          # 先拉最新代码
+git switch -c feat/user-login     # 创建并切换到功能分支
+
+# 2. 开发过程中多次提交
+git add src/login.py
+git commit -m "feat: 完成登录表单"
+git add src/auth.py
+git commit -m "feat: 完成密码验证"
+
+# 3. 开发完成，合并前先追赶 main 的进度
+git switch main
+git pull                          # 拉取最新 main
+git switch feat/user-login
+git rebase main                   # 把功能分支变基到最新 main 上
+# 如果有冲突：解决 → git add → git rebase --continue
+
+# 4. 合并到 main
+git switch main
+git merge feat/user-login         # 因为刚 rebase 过，这里是快进合并
+git push
+
+# 5. 清理功能分支
+git branch -d feat/user-login     # 删除本地分支
+git push origin --delete feat/user-login  # 删除远程分支（如果有的话）
+```
+
+### 实战：紧急修 bug（正在开发别的功能）
+
+```bash
+# 正在 feat/xxx 上开发，突然要修 main 上的 bug
+git stash -m "feat/xxx 开发中"    # 存起当前改动
+git switch main
+git pull
+git switch -c hotfix/fix-crash    # 从 main 创建修复分支
+
+# 修复 bug
+git add src/bug.py
+git commit -m "fix: 修复空指针崩溃"
+git switch main
+git merge hotfix/fix-crash
+git push
+git branch -d hotfix/fix-crash
+
+# 回到功能分支继续开发
+git switch feat/xxx
+git stash pop                     # 恢复之前的改动
+```
+
 ### switch vs checkout
 
 Git 2.23 版本把 `checkout` 的职责拆成了两个命令：
@@ -61,6 +114,15 @@ git merge --squash feat/login     # 把所有改动压成一次，不自动提�
 
 # ── 取消合并 ──
 git merge --abort                 # 冲突时放弃合并，回到合并前状态
+```
+
+### 实战：用 squash 把功能分支的琐碎提交合成一个
+
+```bash
+git switch main
+git merge --squash feat/login     # 所有改动合到暂存区，不自动提交
+git commit -m "feat: 完成登录功能"  # 手动提交一个干净的提交
+git branch -d feat/login
 ```
 
 ### 快进（Fast-Forward）vs 三方合并
@@ -120,6 +182,20 @@ git rebase --abort                # 冲突时放弃变基，回到变基前状�
 
 **黄金法则**：不要 rebase 已经推送到远程的公共分支。
 
+### 实战：功能分支落后 main 太多，想追上
+
+```bash
+# 方式 A：rebase（推荐个人分支，历史干净）
+git switch feat/xxx
+git fetch origin
+git rebase origin/main            # 把自己的提交挪到最新 main 后面
+# 冲突逐个解决 → git add → git rebase --continue
+
+# 方式 B：merge（公共分支或多人协作时）
+git switch feat/xxx
+git merge main                    # 把 main 合并进来，产生合并提交
+```
+
 ## 4. 冲突解决（Conflict Resolution）
 
 两个分支改了同一个文件的同一部分，Git 无法自动合并时产生冲突。
@@ -155,6 +231,27 @@ VSCode 会高亮冲突区域，在每个冲突块上方显示快捷按钮：
 - **Accept Both Changes** — 两边都保留
 - **Compare Changes** — 并排对比
 
+### 实战：合并时发现冲突，完整处理流程
+
+```bash
+git switch main
+git merge feat/login
+# 输出：CONFLICT (content): Merge conflict in src/auth.py
+
+# 1. 看哪些文件冲突了
+git status                        # 冲突文件标记为 "both modified"
+
+# 2. 打开冲突文件，手动解决（删掉 <<<< ==== >>>> 标记，保留正确内容）
+# 或用 VSCode 的可视化冲突解决工具
+
+# 3. 标记已解决 + 完成合并
+git add src/auth.py               # 标记冲突已解决
+git commit                        # 完成合并提交（Git 会自动填充合并信息）
+
+# 如果搞砸了，想放弃这次合并：
+git merge --abort                 # 回到合并前的状态
+```
+
 ## 5. 常用分支工作流
 
 ### Git Flow（传统，适合版本发布）
@@ -179,3 +276,4 @@ main ─────────────────────────
 ```
 main ──────────────────────────── 所有人直接往 main 提交（或极短命的分支）
 ```
+

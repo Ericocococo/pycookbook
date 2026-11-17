@@ -22,6 +22,21 @@ git remote remove upstream            # 删除远程
 git remote show origin            # 显示远程分支、跟踪关系、过时分支等详细信息
 ```
 
+### 实战：本地新建仓库，首次推送到 GitHub/Gitee
+
+```bash
+# 1. 本地初始化
+git init
+git add .
+git commit -m "feat: 项目初始化"
+
+# 2. GitHub/Gitee 上创建空仓库（不要勾选 README/LICENSE）
+
+# 3. 关联远程并推送
+git remote add origin git@github.com:yourname/repo.git
+git push -u origin master         # -u 设置跟踪关系，之后 git push 就够了
+```
+
 ### HTTPS vs SSH
 
 | 协议 | URL 格式 | 认证方式 |
@@ -58,6 +73,30 @@ git push origin --tags            # 推送所有本地标签
 
 # ── 删除远程分支 ──
 git push origin --delete feat/login   # 删除远程的 feat/login 分支
+```
+
+### 实战：把本地多个提交整理成一个再推送
+
+```bash
+# 假设本地有 3 个小提交，想合成一个干净的提交再推
+git reset --soft HEAD~3           # 回退 3 次提交，改动保留在暂存区
+git commit -m "feat: 完成用户注册功能"
+git push                          # 如果之前已推过，需要 git push --force-with-lease
+```
+
+### 实战：推送被拒绝（远程有别人的新提交）
+
+```bash
+git push
+# 输出：rejected（远程有别人的新提交）
+
+# 方式 A：pull 合并再推（简单，但产生合并提交）
+git pull
+git push
+
+# 方式 B：pull --rebase 再推（历史更干净）
+git pull --rebase                 # 把自己的提交挪到别人提交后面
+git push
 ```
 
 ### --force vs --force-with-lease
@@ -100,6 +139,22 @@ git fetch origin                        # 1. 下载远程更新
 git log HEAD..origin/main --oneline     # 2. 看看远程比本地多了哪些提交
 git diff HEAD origin/main               # 3. 看看具体改了什么
 git merge origin/main                   # 4. 确认没问题再合并
+```
+
+### 实战：拉取远程代码，发现和本地冲突
+
+```bash
+git pull
+# 输出：CONFLICT，说明远程和本地改了同一个文件
+
+# 1. 看冲突文件
+git status
+
+# 2. 解决冲突（编辑文件，删掉冲突标记）
+# 3. 完成
+git add <冲突文件>
+git commit                        # 产生合并提交
+git push                          # 推送合并结果
 ```
 
 ## 4. 上游跟踪（Upstream Tracking）
@@ -160,3 +215,4 @@ git remote prune origin           # 同上，只清理 origin
 git branch -a                     # 看 remotes/origin/ 下有没有远程已删除的分支
 git branch -r --merged main       # 已合并到 main 的远程分支（可以清理）
 ```
+
