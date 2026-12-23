@@ -6,6 +6,7 @@
 | 目录 | 内容 |
 |------|------|
 | [01_ntrade_arch_demo/](01_ntrade_arch_demo/) | ntrade 量化框架架构学习：从真实框架提炼 6 阶段可运行微缩 demo |
+| [02_bep_gateway_arch_demo/](02_bep_gateway_arch_demo/) | bep 网关架构学习：从 quant.core.frame 拆解「什么时候需要自研网关、什么时候不需要」 |
 
 ## 与配方区的区别
 
