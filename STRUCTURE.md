@@ -1,6 +1,6 @@
-# Python Cookbook 目录设计
+# Python Cookbook 结构与约定
 
-> 一个存放 Python 语法与实战代码的仓库结构设计。
+> 一个存放 Python 语法与实战代码的仓库:目录结构设计,以及写作、命名与协作约定。
 > 核心原则:**顶层按"知识的性质"分,桶少而稳定;领域无限增长时往对应大区里加子目录,永远有明确落位。**
 > 约定:**所有层级目录统一带两位序号前缀(`01_ 02_ ...`),阅读顺序即学习/工程顺序。**
 
@@ -48,7 +48,6 @@ pycookbook/                               # 顶层仓库(可运行的配方集)
 ├── .python-version                       # 声明 Python 版本(如 3.12)
 ├── .gitignore                            # ★新增:忽略 __pycache__/.venv/*.egg-info 等
 ├── LICENSE                               # ★新增:开源许可证
-├── Makefile                              # ★新增:make install/test/lint 常用入口
 ├── CONTRIBUTING.md                       # ★新增:配方风格与提交约定
 ├── .github/workflows/                    # ★新增:CI(装依赖→跑测试→lint)
 │
@@ -214,11 +213,13 @@ pycookbook/                               # 顶层仓库(可运行的配方集)
         ├── 03_lsp_server/                       # 完整 LSP 服务(sync 方案/客户端)
         └── 04_monaco_lsp/                       # ★20260812 Monaco+Pyright 完整 Demo
     └── 10_git/                              # ★20260923 新增: Git 版本控制命令速查
-    # 注:cli / config_log 属"库用法",统一在 04_libraries,ops 不重复(见约定 6)
+    # 注:cli / config_log 属"库用法",统一在 04_libraries,ops 不重复(见「目录与结构」第 8 条)
 │
 └── 11_projects/                          # ═══ ★ 项目实战(端到端完整项目)═══
     # 每个子目录是一个可独立运行的完整项目,多文件协作、工程串联
     # 与 01–10 的单文件配方互补:配方学零件,项目学组装
+    ├── 01_ntrade_arch_demo/              # ntrade 框架架构学习:6 阶段可运行微缩 demo
+    └── 02_bep_gateway_arch_demo/         # bep 网关架构学习:什么时候需要自研网关/注册中心/控制面
 ```
 
 ---
@@ -234,10 +235,9 @@ pycookbook/                               # 顶层仓库(可运行的配方集)
 | `.python-version` | 声明 Python 版本 | pyenv 等据此自动切版本(本仓库 3.12) |
 | `.gitignore` | git 忽略清单 | 缓存、`.venv`、`.env` 密钥、编译产物、AI/数据大文件都不进版本库 |
 | `LICENSE` | 开源许可证 | 声明代码使用授权 |
-| `Makefile` | **命令快捷方式表** | 把长命令起短名:`make test`=`pytest`,`make lint`=`ruff check .`。**只是通用命令运行器,不认语言、不写 C** |
 | `CONTRIBUTING.md` | 贡献约定 | 配方风格与提交规范 |
 | `.github/workflows/` | CI | 推代码时自动装依赖→跑测试→lint |
-> **关于 `CMakeLists.txt`**:它和 `Makefile` 名字像,但**强绑定 C/C++**——是把 C++ 源码编译成可执行文件/动态库的构建配置。本仓库只有 `06_extending/02_native_ext/01_pybind11/` 用 C++ 写 Python 扩展时才会出现它;纯 Python 配方一律不需要。
+> **关于 `CMakeLists.txt`**:它**强绑定 C/C++**——是把 C++ 源码编译成可执行文件/动态库的构建配置。本仓库只有 `06_extending/02_native_ext/01_pybind11/` 用 C++ 写 Python 扩展时才会出现它;纯 Python 配方一律不需要。
 
 ---
 
@@ -259,15 +259,149 @@ pycookbook/                               # 顶层仓库(可运行的配方集)
 
 ---
 
-## 贯穿全库的约定
+## 目录与结构
 
-1. **纯语法用可运行 `.py` + `print` 展示结果**;重框架/重环境的用 `.md` 笔记(Django、pybind11、部署)。
-2. **文件顶部注释写清版本 + 安装命令** —— 三方库 API 变动大(如 pydantic v1→v2 破坏性升级)。
-3. **依赖统一锁在 `pyproject.toml`** —— 换机器一键 `pip install -e .` 装齐。
-4. **所有层级目录统一带两位序号前缀** `01_ 02_ ...` —— 顺序即导航;插入新目录就近取号,幅度大就整体重排。工程约定目录(`.github/`)按惯例不加号。
-5. **别把顶层命名为 `python` 或 `test`** —— 会和解释器概念、pytest/标准库 `test` 模块混淆。
-6. **`04_libraries` 与 `10_ops` 分工** —— "某个库怎么用"(含 cli/config/log 等工具库)归 `04_libraries`;
+1. **用到再建,不建空壳** —— 目录做到哪块才建哪块,不预先铺一堆空目录占位
+   (空目录 git 本来也不跟踪)。设计文档里列出的是"规划",不代表磁盘上都得先建出来。
+2. **所有层级目录带两位序号前缀**(`01_ 02_ ...`),阅读顺序即学习/工程顺序;
+   工程约定目录(`.github/`)按惯例不加号。
+3. **一个库/主题一个子目录,内部按功能拆成多个带序号 `.py`** ——
+   以 [`03_stdlib/01_argparse/`](03_stdlib/01_argparse/) 为范式(basic/types/actions/...),
+   **不平铺成单个大文件**。
+   - **子目录名** 要说明内容，缩写和专业名词在 `README.md` 里解释，
+     如 `01_module_dunders`（module dunder = 模块双下划线特殊属性）。
+4. **每个主题都放在自己的子目录里**，不直接把 `.py` 散放在上级目录 ——
+   以 `03_stdlib/01_argparse/`、`01_language/02_advanced/01_module_dunders/` 为范式。
+5. **每个配方子目录都建 `README.md`**（GitHub 自动渲染，IDE Markdown 预览可读）——
+   内容格式见下方「新建目录」中的 `README.md` 模板；`00_description.py` 已全部迁移为 `README.md`。
+6. **英文术语、缩写、专业名词必须解释** —— 包括英文缩写（`argv`/`nargs`/`dunder`）、
+   中文缩写、框架专有名词（`WSGI`/`GIL`/`predicate pushdown`）等，让读者不查文档也能读懂。
+   解释位置按**作用范围**选择，不混用：
+   - **行内注释**：术语首次出现、一句话能说清 →
+     `# argv = argument vector，命令行参数列表`
+   - **`demoXX` 函数 docstring**：该 demo 特有的、需 2～3 句说清的术语 →
+     在 docstring 末尾加"术语："段落，如：`"""...\\n术语：ufunc = universal function，逐元素向量化函数"""`
+   - **`README.md`**：模块/主题级别、跨多个 demo 都要用到的核心概念 →
+     放在"## 核心速查"前加"## 核心概念"小节，或直接在速查代码的注释里标注
+
+7. **`README.md` 里凡是引用文件、目录、其他文档的，必须写成可点击超链接** ——
+   用 `[显示文字](相对路径)` 格式，不写裸路径文本。
+   - 同目录文件：`[01_basic.py](01_basic.py)`
+   - 子目录：`[01_numpy/](01_numpy/)`
+   - 跨目录：`[flask README](../01_flask/README.md)`
+   - 错误示例：`见 03_stdlib/01_argparse/01_basic.py`（不可点击，禁止）
+
+8. **`04_libraries` 与 `10_ops` 分工** —— "某个库怎么用"(含 cli/config/log 等工具库)归 `04_libraries`;
    "纯工程活动/流程"(测试/代码质量/打包/容器/CI/可观测)归 `10_ops`,两边不重复。
+
+---
+
+## 命名
+
+1. **项目名 `pycookbook`**(不是 python-cookbook)。
+2. **别把顶层命名为 `python` 或 `test`** —— 会和解释器概念、pytest/标准库 `test` 混淆。
+3. **新建方案/设计类文档时，文件名 = `YYYYMMDD_NN_内容摘要.md`**（日期在前 + 序号 + 简要内容），
+   如 `00_design/20260908_01_架构拆解与重构方案.md`；不叫泛化的 `design.md` / `plan.md`。
+   同目录后续文档序号递增（02_、03_…）；文档内修订记录用表格 `| 序号 | 时间 | 简要内容 |` 逐行追加。
+
+---
+
+## 新建目录
+
+在 `03_stdlib/` 等大区下新增主题子目录时，按此清单逐项完成：
+
+1. **先 `ls` 看目录** —— 查看现有序号，确认不冲突再取 `NN_topic/` 双位数序号名
+2. **写 .py 文件** —— 每个 demo 独立一个文件，序号命名（`01_basic.py`、`02_advanced.py`）
+3. **写 README.md** —— 格式：文件表格 + 核心概念表 + 核心速查代码块
+4. **更新本文档的完整目录树** —— 在对应大区下加 `├── NN_topic/` 条目
+5. **更新 [README.md](README.md)** —— 如有需要，更新目录导航表
+
+`README.md` 模板（参照 [10_itertools/README.md](03_stdlib/10_itertools/README.md)）：
+
+````markdown
+# 模块名 —— 一句话主题
+
+补充说明。
+
+| 文件 | 内容 |
+|------|------|
+| `01_basic.py` | xxx |
+
+## 核心概念
+
+| 函数/类 | 一句话 |
+|----------|--------|
+| `xxx()` | xxx |
+
+## 核心速查
+
+```python
+import xxx
+# 常用代码
+```
+````
+
+`.py` 文件模板（参照 [10_itertools/01_infinite.py](03_stdlib/10_itertools/01_infinite.py)）：
+
+```python
+"""模块名 分类 —— 主题1、主题2、主题3
+
+Python 3.12。
+运行: python 01_basic.py
+
+演示：
+  ① 功能A：一句话说明
+  ② 功能B：一句话说明
+"""
+
+# ---------------------------------------------------------------------------
+# ① 功能A
+# ---------------------------------------------------------------------------
+
+def demo01_功能名():
+    """① 一句话说明这个 demo"""
+    print("① 标题")
+    # 演示代码
+
+if __name__ == "__main__":
+    demo01_功能名()
+    demo02_功能名()
+```
+
+---
+
+## 代码配方
+
+1. **纯语法用可运行 `.py` + `print` 展示** —— 每个文件能直接 `python xx.py` 跑,
+   打印出运行结果一目了然(不用 `assert`);报错分支用 `SystemExit` 捕获后打印说明,不让程序中断。
+   重框架/重环境的用 `.md` 笔记(Django、pybind11、部署)。
+2. **打印展示要直观** —— 结果逐字段打印,并带上类型:`print("  x:", x, type(x))`;
+   不要一行 dump 整个对象;多个用例用 `① ② ③` 小标题分隔。
+3. **`if __name__ == "__main__":` 里只放调用** —— 每段演示封装成 `demo序号_xxx()` 函数
+   (如 `demo01_basic()` / `demo02_types()`),序号对应 docstring 里的 ① ② ③;
+   主块只剩一串调用,实现都写在上面。
+4. **换行看语义,不为拆而拆** —— 只有"命令行参数列表"(模拟 argv 的字符串序列,
+   如 `parse_args(["input.txt", "-o", "out.txt"])`)才一行一参数地拆开、体现"这是命令行";
+   **普通函数的关键字参数一行写完**(如 `df.to_parquet(path, engine="pyarrow", compression="snappy")`)。
+5. **demo 产出写到脚本旁 `data/` 目录**(已被 `.gitignore` 忽略),不用 `tempfile`。
+6. **文件顶部注释写清**:所属标准库/三方库及版本、Python 版本、运行或安装方式 —— 三方库 API 变动大(如 pydantic v1→v2 破坏性升级)。
+7. **注释和 docstring 一律用中文**。
+8. **配方代码注释要详细，不能省** —— 每一个非显而易见的语句都要加行内注释，说清楚"这是什么、为什么这么写"；
+   初学者对照代码和注释应能读懂，不需要额外查文档。
+   参考标准：`stats.strip_dirs()  # 去掉文件路径前缀，只保留文件名`。
+9. **详细注释写在第一次出现处，后续只留行内注释** —— 某个 API 或概念的完整说明（参数规则、行为说明）
+   只在文件里第一次出现时写全，后续调用处只加一句行内注释，避免重复。
+   例：`print_stats` 的参数规则注释写在第一次调用前，后续 demo 里只写 `# 文件名含 xx 的行`。
+10. **等价写法注释分多行写，不连在一行** —— 用 `#   逐行` 的形式展开，让读者能逐句对应理解：
+    ```
+    # 等价写法：
+    #   pr = cProfile.Profile()
+    #   pr.enable()
+    #   main_workflow()
+    #   pr.disable()
+    ```
+11. **给的 demo 必须是可执行的**,写完实际跑一遍确认输出正常再算完成。
+12. **依赖统一锁在 `pyproject.toml`** —— 换机器一键 `pip install -e .` 装齐。
 
 ---
 
@@ -279,3 +413,7 @@ pycookbook/                               # 顶层仓库(可运行的配方集)
 - `ai-cookbook`、`backend-cookbook`、`frameworks`(vnpy 等重框架)→ 各自独立 repo,独立依赖、独立 CI
 
 **依赖差异大到互相拖累时,就是该拆仓的信号。**
+
+---
+
+> 新习惯确立后追加到这里,保持一句话一条、可执行、不啰嗦。

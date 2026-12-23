@@ -4,7 +4,7 @@
 > 每个配方都尽量**可直接运行**:纯语法用 `.py` + `print` 展示结果,重环境的用 `.md` 笔记。
 
 顶层按"知识的性质"分区,桶少而稳定;领域无限增长时往对应大区里加子目录,永远有明确落位。
-完整设计思路见 [目录设计文档](STRUCTURE.md)。
+完整目录结构与写作约定见 [STRUCTURE.md](STRUCTURE.md)。
 
 ---
 
@@ -20,7 +20,7 @@ python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 
 # 3) 安装核心工具链(ruff/mypy/pytest)
-make install                     # 等价于 pip install -e ".[dev]"
+pip install -e ".[dev]"
 ```
 
 领域依赖较重,**按需安装**,别默认全装:
@@ -61,7 +61,7 @@ pip install -e ".[ai]"           # 09_ai:        scikit-learn/transformers...
 python 01_language/01_basic/data_types.py
 
 # 或用 pytest 批量跑(*_demo.py 也会被收集)
-make test
+pytest
 ```
 
 ---
@@ -70,23 +70,14 @@ make test
 
 | 命令 | 作用 |
 |------|------|
-| `make install` | 安装核心开发工具链 |
-| `make test` | 运行 pytest |
-| `make lint` | ruff 检查风格与常见错误 |
-| `make format` | ruff 自动格式化 |
-| `make typecheck` | mypy 类型检查 |
-| `make check` | 提交前一键跑 lint + typecheck + test |
-| `make clean` | 清理缓存与构建产物 |
-
-> Windows 上若没有 `make`,可直接敲对应原始命令(如 `pytest`、`ruff check .`),效果一样。
+| `pip install -e ".[dev]"` | 安装核心开发工具链 |
+| `pytest` | 运行 pytest |
+| `ruff check .` | ruff 检查风格与常见错误 |
+| `ruff format .` | ruff 自动格式化 |
+| `mypy .` | mypy 类型检查 |
 
 ---
 
 ## 配方约定
 
-1. **纯语法用可运行 `.py` + `print` 展示结果**;重框架/重环境的用 `.md` 笔记。
-2. **文件顶部注释写清版本 + 安装命令** —— 三方库 API 变动大(如 pydantic v1→v2)。
-3. **依赖统一锁在 `pyproject.toml`**,换机器一键装齐。
-4. **所有层级目录带两位序号前缀**,顺序即导航。
-
-更多细节见 [目录设计文档](STRUCTURE.md)。
+配方写法、目录命名与依赖约定统一见 [STRUCTURE.md](STRUCTURE.md)。

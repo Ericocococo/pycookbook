@@ -170,7 +170,6 @@ git commit --allow-empty -m "ci: 触发流水线"  # 空提交（无文件改动
 # ── 提交信息格式（conventional commits）──
 # <type>: <描述>
 # 例：feat: 新增子命令示例
-# 详见 CONVENTIONS.md "Git 提交信息" 章节
 ```
 
 ### amend 注意事项
