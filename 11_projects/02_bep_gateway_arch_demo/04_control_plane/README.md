@@ -11,6 +11,18 @@
 
 对应真实项目：`core/server/proxy.py` 的 `CReloadBarrier`、`CDailyReloadTaskScheduler`、`BackendStatusProxy`、`BesBroadcastProxy`、`aggregate_metrics_text`、`get_node_id`；以及 `bin/cache_mgr_service.py` 的 `_report_reload_barrier`。
 
+## 目录里的文件
+
+| 文件 | 角色 | 作用 |
+|---|---|---|
+| [01_reload_barrier.py](01_reload_barrier.py) | **演示入口** | reload 栅栏 + 多中心上报 + 04:00 兜底，编排 3 个场景并清理 |
+| [02_broadcast_status_metrics.py](02_broadcast_status_metrics.py) | **演示入口** | 广播、状态聚合、`/metrics` 聚合与稳定 `node_id`，编排 4 个场景并清理 |
+| [reload_common.py](reload_common.py) | **内部模块，不单独运行** | reload 栅栏 demo 的 HTTP 客户端、分节打印与线程内 HTTP 服务 |
+| [reload_components.py](reload_components.py) | **内部模块，不单独运行** | `BesNode`、`Center`：模拟 bes 与 be_center 进程 |
+| [metrics_common.py](metrics_common.py) | **内部模块，不单独运行** | 指标 demo 的 HTTP 客户端、Prometheus 重打标、分节打印与 HTTP 服务 |
+| [metrics_nodes.py](metrics_nodes.py) | **内部模块，不单独运行** | `ServiceNode`：模拟 bes / cms 的健康、状态、指标接口 |
+| [metrics_hub.py](metrics_hub.py) | **内部模块，不单独运行** | `ProxyHub`：广播、状态聚合与 `/metrics` 聚合 |
+
 ## 运行
 
 只用标准库，Python 3.11+；两个脚本各约 0.4 秒。在仓库根目录执行：

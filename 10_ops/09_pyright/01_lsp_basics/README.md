@@ -12,6 +12,13 @@
 | [06_lsp_completion.py](06_lsp_completion.py) | 初始化后请求代码补全 |
 | [07_01_websocket_server.py](07_01_websocket_server.py) / [07_02_websocket_client.py](07_02_websocket_client.py) | WebSocket 回声服务端/客户端（默认 3001） |
 | [08_01_bridge.py](08_01_bridge.py) / [08_02_bridge_client.py](08_02_bridge_client.py) | WS ↔ Pyright 桥接服务 / 测试客户端（注入自定义补全） |
+| [lsp_framing.py](lsp_framing.py) | 内部模块，不单独运行：LSP 消息读写（Content-Length 头 + JSON 体）与 WebSocket 帧打包 |
+| [lsp_message_fixtures.py](lsp_message_fixtures.py) | 内部模块，不单独运行：04/05 的请求、响应与诊断推送硬编码示例 |
+| [completion_fixtures.py](completion_fixtures.py) | 内部模块，不单独运行：06 的诊断推送、补全响应节选与完整补全响应数据 |
+| [custom_completions.py](custom_completions.py) | 内部模块，不单独运行：08 桥接注入的自定义补全项 |
+| [response_fixtures.py](response_fixtures.py) | 内部模块，不单独运行：08 桥接的补全与诊断响应示例数据 |
+| [bridge_server.py](bridge_server.py) | 内部模块，不单独运行：08_01 的 WebSocket ↔ Pyright 双向转发与补全注入 |
+| [bridge_client.py](bridge_client.py) | 内部模块，不单独运行：08_02 的 LSP 请求流程与响应等待 |
 
 ## 运行
 

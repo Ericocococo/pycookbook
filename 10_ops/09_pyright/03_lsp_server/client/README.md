@@ -5,6 +5,9 @@
 | 文件 | 作用 |
 |------|------|
 | [lsp_messages.py](lsp_messages.py) | LSP JSON-RPC 消息模板字典，直接运行可打印参考 |
+| [lsp_request_templates.py](lsp_request_templates.py) | 内部模块，不单独运行：LSP 请求类消息模板字典 |
+| [lsp_notification_templates.py](lsp_notification_templates.py) | 内部模块，不单独运行：LSP 通知类消息模板字典 |
+| [lsp_enums.py](lsp_enums.py) | 内部模块，不单独运行：补全类型 kind 与诊断级别 severity 枚举参考 |
 | [ws_client_sync.py](ws_client_sync.py) | 同步 WebSocket 客户端（websocket-client），测试初始化/补全/悬浮 |
 | [http_client.py](http_client.py) | requests 客户端，检查 8080 页面与 3002 `/health`、`/docs` |
 

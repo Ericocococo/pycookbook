@@ -25,7 +25,7 @@ day4 开盘  撮合：开盘价 11.0 成交，落袋 +1000
 - 撮合 = C++ ManageActions（每根 bar 开头撮合上一轮挂单，当日有效单）
 - T+1 可卖量 = 总持仓 − 当日买入登记（Python 侧维护，查询"看似透传实则算过"）
 - 真实换日登记不做"清空"：`_day_buy_volume` 按 {交易日期} 键存，查询按当前日期
-  键匹配，旧日期自然失效（详见 backtest_impl.py 的 on_new_day 注释）。
+  键匹配，旧日期自然失效（详见 broker.py 的 on_new_day 注释）。
   mini 用"每日显式清空"做语义等价简化。
 
 ## 顺带体会
@@ -34,7 +34,7 @@ day4 开盘  撮合：开盘价 11.0 成交，落袋 +1000
 日线引擎下 T 日买入的股票最早 T+2 日开盘才能卖出（T+1 挂单 T+2 撮合）。
 """
 
-from backtest_impl import BacktestBroker
+from broker import BacktestBroker
 
 
 def demo01_t1_four_day_scenario():

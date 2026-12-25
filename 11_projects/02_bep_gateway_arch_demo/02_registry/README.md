@@ -11,6 +11,16 @@
 
 对应真实项目：`be_center`（`bin/be_proxy.py` 不带 `-c`，config_center mode）保存注册表；bep 周期拉取列表。
 
+## 目录里的文件
+
+| 文件 | 角色 | 作用 |
+|---|---|---|
+| [01_heartbeat_registry.py](01_heartbeat_registry.py) | **演示入口** | 参数解析 + 四个场景编排 + 事实校正 + 自动清理 |
+| [registry_common.py](registry_common.py) | **内部模块，不单独运行** | 日志、HTTP 客户端、等待工具与线程内 HTTP 服务 |
+| [registry_server.py](registry_server.py) | **内部模块，不单独运行** | `RegistryServer`：注册、心跳续期、列表查询与探活摘除 |
+| [service_node.py](service_node.py) | **内部模块，不单独运行** | `ServiceNode`、`Registrar`：模拟 bes 节点与服务侧周期注册线程 |
+| [discovery_consumer.py](discovery_consumer.py) | **内部模块，不单独运行** | `DiscoveryConsumer`：模拟 bep 周期拉列表、本地缓存与转发 |
+
 ## 运行
 
 只用标准库，Python 3.11+；全程约 4 秒自动结束。在仓库根目录执行：

@@ -41,7 +41,7 @@ class BacktestEngine:
         ManageActions（撮合昨日单）→ on_market_open（换日登记处理）→ …
         → next()。mini 把"清登记"挪到撮合之前——因为真实登记按日期键
         区分（换日回调在撮合后触发，清空会误清新撮合的当日买入，见
-        backtest_impl.py on_new_day 注释与 00_design 红线⑤），而 mini
+        broker.py on_new_day 注释与 00_design 红线⑤），而 mini
         是单键模型，先清后撮同样保证"当日撮合成交记入新登记（当日不可卖）"。
         两种顺序殊途同归：真实靠日期键、mini 靠先后次序。
         """

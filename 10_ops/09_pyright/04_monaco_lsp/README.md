@@ -24,6 +24,12 @@
 | [client/ws_client.py](client/ws_client.py) | WebSocket 客户端，命令行测试 LSP 请求/响应 |
 | [templates/index.html](templates/index.html) | Monaco Editor 前端页面（补全、诊断、悬浮文档） |
 | [interface/](interface/) | ntrade 量化交易 API 接口定义（类型 stub），供 Pyright 提供补全 |
+| [virtual_paths.py](virtual_paths.py) | 内部模块，不单独运行：虚拟路径 `file:///workspace/` ↔ 磁盘真实路径重写（02/03 共用） |
+| [lsp_framing.py](lsp_framing.py) | 内部模块，不单独运行：LSP 消息读写（02/03 共用） |
+| [langserver.py](langserver.py) | 内部模块，不单独运行：定位 `pyright-langserver` 并启动 Pyright 子进程 |
+| [bridge_ws.py](bridge_ws.py) | 内部模块，不单独运行：websockets 方案的双向桥接处理 |
+| [bridge_fastapi.py](bridge_fastapi.py) | 内部模块，不单独运行：FastAPI 方案的 `app`、`/health` 与 `/lsp` 端点 |
+| [client/lsp_client.py](client/lsp_client.py) | 内部模块，不单独运行：`LSPClient` 请求/通知封装 |
 
 ## interface 包——让 Pyright 提供真实的交易 API 补全
 

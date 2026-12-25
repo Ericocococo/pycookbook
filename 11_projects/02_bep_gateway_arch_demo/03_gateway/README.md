@@ -10,6 +10,19 @@
 4. **重试预算（令牌桶）**：上限 100，每次重试扣 1，拿到最终响应回填 0.1；预算不足就不重试，防止后端故障时重试风暴压垮存活节点。
 5. **不重试的情况**：业务错误 `HTTP 200 + status=-1`、后端 HTTP 500 等非 200 状态原样透传，不重试。
 
+## 目录里的文件
+
+| 文件 | 角色 | 作用 |
+|---|---|---|
+| [01_load_balance_busy_skip.py](01_load_balance_busy_skip.py) | **演示入口** | 轮询 + 容量感知 busy 跳过 + 全忙 503 + 角色路由，编排 4 个场景并清理 |
+| [02_failover_retry_budget.py](02_failover_retry_budget.py) | **演示入口** | 只对 504 换节点重试 + 令牌桶预算，编排 4 个场景并清理 |
+| [lb_common.py](lb_common.py) | **内部模块，不单独运行** | 负载均衡 demo 的 HTTP 基础设施、请求与并发工具 |
+| [lb_components.py](lb_components.py) | **内部模块，不单独运行** | `BackendNode`、`MiniBep`：模拟后端节点与简化版网关 |
+| [lb_scenarios.py](lb_scenarios.py) | **内部模块，不单独运行** | 负载均衡 demo 的 4 个场景函数（①–④） |
+| [failover_common.py](failover_common.py) | **内部模块，不单独运行** | 故障转移 demo 的常量、单次转发与 HTTP 处理器 |
+| [failover_components.py](failover_components.py) | **内部模块，不单独运行** | `BackendNode`、`ForwardResult`、`MiniBep`：可切换模式的节点与转发器 |
+| [failover_scenarios.py](failover_scenarios.py) | **内部模块，不单独运行** | 故障转移 demo 的打印辅助与 4 个场景函数（①–④） |
+
 ## 运行
 
 只用标准库，Python 3.11+；两个脚本各约 2 秒。在仓库根目录执行：

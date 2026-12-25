@@ -36,8 +36,15 @@ cd 11_projects/02_bep_gateway_arch_demo/05_full_system
 | 文件 | 作用 |
 |---|---|
 | [common.py](common.py) | 标准库 HTTP 服务 / 客户端公共底座（JSON handler、`http()`、`wait_until`） |
-| [mini_system.py](mini_system.py) | 四个角色：`BackendNode`、`RegistryCenter`、`Gateway`、`StaticEntry` |
-| [run_demo.py](run_demo.py) | 8 个场景演示 + 16 项检查 + 自动清理 |
+| [system_utils.py](system_utils.py) | 内部模块，不单独运行：演示常量、响应包装、Prometheus 重打标、HTTP 启停与心跳 |
+| [backend_node.py](backend_node.py) | 内部模块，不单独运行：`BackendNode`（bes 计算 / cms 数据刷新上报） |
+| [registry_center.py](registry_center.py) | 内部模块，不单独运行：`RegistryCenter`（模拟 be_center：注册、摘除、栅栏、推送、metrics 聚合） |
+| [gateway.py](gateway.py) | 内部模块，不单独运行：`Gateway`（模拟 bep：拉列表、转发重试、聚合广播、自注册） |
+| [static_entry.py](static_entry.py) | 内部模块，不单独运行：`StaticEntry`（模拟 nginx 按路径静态分流） |
+| [demo_context.py](demo_context.py) | 内部模块，不单独运行：`Demo` 演示上下文、场景常量与统一清理 |
+| [scenarios.py](scenarios.py) | 内部模块，不单独运行：场景 ①–④（入口转发、状态聚合、metrics 聚合、节点掉线） |
+| [scenarios_control.py](scenarios_control.py) | 内部模块，不单独运行：场景 ⑤–⑧（reload 栅栏、T0 推送扇出、新节点上线、停注册中心） |
+| [run_demo.py](run_demo.py) | **入口**：8 个场景演示 + 16 项检查 + 自动清理 |
 
 ## 8 个场景看什么
 

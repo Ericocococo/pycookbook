@@ -6,7 +6,10 @@
 
 | 文件 | 内容 |
 |------|------|
-| [01_rule_extraction.py](01_rule_extraction.py) | 规则抽取流水线：词典 NER → 触发词关系抽取 → 组装图谱 |
+| [01_rule_extraction.py](01_rule_extraction.py) | 规则抽取流水线入口：按序调用 NER → 关系抽取 → 组装图谱 |
+| [ner_lexicon.py](ner_lexicon.py) | ① 实体识别（词典 NER），可单独运行 |
+| [relation_extraction.py](relation_extraction.py) | ② 关系抽取（触发词 RE），可单独运行 |
+| [graph_pipeline.py](graph_pipeline.py) | ③ 组装流水线 + 规则法局限，可单独运行（依赖 networkx） |
 
 ## 1. 知识点
 
@@ -36,7 +39,29 @@
 python 01_rule_extraction.py   # 纯 Python 标准库，零依赖
 ```
 
-## 3. 术语速查
+## 3. 阶段模块
+
+完整流水线建图依赖 `networkx`（`pip install networkx`）。
+
+### ner_lexicon.py
+
+- 运行：`python ner_lexicon.py`
+- 内容：词典扫描示例文本，按位置输出识别出的实体及类型（①），零依赖。
+- 输出：`① 词典 NER：扫描文本找出实体` 与实体列表。
+
+### relation_extraction.py
+
+- 运行：`python relation_extraction.py`
+- 内容：复用 `ner_lexicon.py` 的文本和实体，按触发词与方向规则抽取三元组（②）。
+- 输出：`② 触发词关系抽取` 与三元组列表。
+
+### graph_pipeline.py
+
+- 运行：`python graph_pipeline.py`
+- 内容：联合 NER + 关系抽取建图，并演示换说法漏抽的规则法局限（③）；依赖 `networkx`。
+- 输出：`③ 流水线：文本 → 三元组 → 图谱` 与局限演示。
+
+## 4. 术语速查
 
 | 词汇 | 全称/英文 | 说明 |
 |------|------|------|

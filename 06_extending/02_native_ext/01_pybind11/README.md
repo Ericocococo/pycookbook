@@ -12,7 +12,11 @@
 | `06_exceptions/` | 异常互转：标准异常自动映射 / `register_exception` / `error_already_set` |
 | `07_callbacks/` | 回调与 `std::function`：存储 Python callable / EventEmitter 示例 |
 | `08_advanced/` | 进阶：`enum` / `shared_ptr` / GIL 管理 / `py::capsule` / bytes |
-| `_cmake_build.py` | 共享编译辅助（供各 `demo.py` import，不直接运行） |
+| `_cmake_build.py` | 共享编译辅助入口（供各 `demo.py` import，不直接运行） |
+| `_toolchains.py` | 内部模块：MSVC / MinGW 路径探测与 CMake 参数配置（不直接运行） |
+| `_build_core.py` | 内部模块：CMake 编译、`.pyd` 加载与 sys.path / DLL 目录注入（不直接运行） |
+
+> `_cmake_build.py` 保留原有 `build_and_import` 与路径常量等导出名称，具体实现拆到同目录 `_toolchains.py`、`_build_core.py`；后两者是内部模块，不直接运行，由 `_cmake_build.py` 导入使用。
 
 ## 每个子目录的结构
 

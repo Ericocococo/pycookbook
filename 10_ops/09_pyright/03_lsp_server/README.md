@@ -144,3 +144,7 @@ def calc_ma(df: DataFrame, window: int = 20) -> Series:
 | 02_lsp_bridge_ws.py | 你负责，方案一：纯 `websockets` 库，极简 |
 | 03_lsp_bridge_fastapi.py | 你负责，方案二：FastAPI 框架，扩展性强 |
 | templates/index.html | Monaco Editor 前端：语法高亮规则 + LSP 客户端 |
+| 02_lsp_bridge_sync.py | 同步版桥接入口（websockets 同步 API + threading） |
+| bridge_server.py | 内部模块，不单独运行：同步版桥接的 Pyright 启动、消息转发与补全注入 |
+| lsp_framing.py | 内部模块，不单独运行：LSP 消息读写（Content-Length 头 + JSON 体） |
+| custom_completions.py | 内部模块，不单独运行：自定义补全项数据 |

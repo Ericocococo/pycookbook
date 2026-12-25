@@ -12,174 +12,10 @@ core/server/proxy.py `CReloadBarrier`、`CDailyReloadTaskScheduler`、`reload_pr
 """
 
 import argparse
-import json
 import sys
-import threading
-import urllib.error
-import urllib.request
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-
-
-def force_utf8_stdio():
-    """Windows 下 stdout/stderr 重定向时默认本地编码（如 GBK），统一切到 UTF-8。"""
-    for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
-
-
-def http_json(method, url, payload=None, timeout=10.0):
-    """发 JSON 请求（绕开系统代理），返回 (状态码, dict)；失败返回 (0, {"status": -1})。"""
-    data = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
-    headers = {"Content-Type": "application/json"} if payload is not None else {}
-    req = urllib.request.Request(url, data=data, headers=headers, method=method)
-    try:
-        with _OPENER.open(req, timeout=timeout) as resp:
-            body = resp.read().decode("utf-8", errors="replace")
-            return resp.status, json.loads(body) if body else {}
-    except urllib.error.HTTPError as e:
-        return e.code, {"status": -1, "msg": f"HTTP {e.code}"}
-    except Exception as e:  # URLError / 超时 / JSON 解析失败
-        return 0, {"status": -1, "msg": str(e)}
-
-
-def section(title):
-    print(f"\n{'=' * 72}\n{title}\n{'=' * 72}")
-
-
-class HttpService:
-    """线程内 HTTP 服务：127.0.0.1 随机端口，dispatch(method, path, body) -> (code, obj)。"""
-
-    def __init__(self, name, dispatch):
-        class Handler(BaseHTTPRequestHandler):
-            def log_message(self, *args):
-                return
-
-            def _reply(self):
-                n = int(self.headers.get("Content-Length") or 0)
-                body = json.loads(self.rfile.read(n).decode("utf-8")) if n else {}
-                code, obj = dispatch(self.command, self.path.split("?")[0], body)
-                raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
-                self.send_response(code)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.send_header("Content-Length", str(len(raw)))
-                self.end_headers()
-                self.wfile.write(raw)
-
-            do_GET = do_POST = _reply
-
-        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self._server.daemon_threads = True
-        self._thread = threading.Thread(
-            target=self._server.serve_forever, kwargs={"poll_interval": 0.05},
-            daemon=True, name=name,
-        )
-        self._thread.start()
-        self.url = f"http://127.0.0.1:{self._server.server_address[1]}"
-
-    def stop(self):
-        self._server.shutdown()
-        self._server.server_close()
-        self._thread.join(timeout=3)
-
-
-class BesNode:
-    """模拟一台 bes：只保留 update_daily、reload，按本地 clock_date 记录日期。"""
-
-    def __init__(self, node_id, label, clock_date):
-        self.node_id, self.label, self.clock_date = node_id, label, clock_date
-        self.last_update_date = self.last_full_reload_date = None
-        self.update_dates, self.reload_dates = [], []
-        self.http = HttpService(f"bes-{label}", self.handle)
-        self.url = self.http.url
-
-    def handle(self, method, path, body):
-        if method == "POST" and path == "/api/quote/update_daily":
-            days = int(body.get("days", 1))
-            self.last_update_date = self.clock_date
-            self.update_dates.append(self.clock_date)
-            print(f"    [{self.label}] update_daily(days={days}) -> "
-                  f"last_update_date={self.last_update_date}")
-            return 200, {"status": 0, "msg": "success", "data": {"days": days}}
-        if method == "POST" and path == "/api/quote/reload":
-            self.last_full_reload_date = self.clock_date
-            self.reload_dates.append(self.clock_date)
-            print(f"    [{self.label}] reload -> last_full_reload_date="
-                  f"{self.last_full_reload_date}")
-            return 200, {"status": 0, "msg": "success", "data": {}}
-        return 404, {"status": -1, "msg": "not found"}
-
-    def line(self, date_str):
-        upd, full = self.update_dates.count(date_str), self.reload_dates.count(date_str)
-        return (f"  [{self.label}] last_update_date={self.last_update_date} "
-                f"last_full_reload_date={self.last_full_reload_date} | "
-                f"{date_str}: update_daily x{upd}, reload x{full}")
-
-
-class Center:
-    """模拟一个 be_center 进程：注册表 + 每日栅栏状态 + 04:00 兜底全量 reload。"""
-
-    def __init__(self, name):
-        self.name = name
-        self.registry = {}  # server_url -> {server_url, server_type, node_id}
-        self.barrier_date, self.reported = "", set()
-        self.triggered = False
-        self.http = HttpService(f"center-{name}", self.handle)
-        self.url = self.http.url
-
-    def add(self, url, server_type, node_id):
-        self.registry[url] = {"server_url": url, "server_type": server_type, "node_id": node_id}
-
-    def backtest_nodes(self):
-        return [s for s in self.registry.values() if s["server_type"] == "backtest"]
-
-    def live_cms_ids(self):
-        return sorted({s["node_id"] for s in self.registry.values()
-                       if s["server_type"] == "cache_update"})
-
-    def handle(self, method, path, body):
-        if method != "POST" or path != "/config_center/reload_barrier":
-            return 404, {"status": -1, "msg": "not found"}
-        date_str = str(body.get("date", ""))
-        reporter = str(body.get("node_id", ""))
-        trigger, pending = self.report_reload_done(reporter, date_str)
-        print(f"    [{self.name}] 收到上报 date={date_str} 来自={reporter} | "
-              f"live={self.live_cms_ids()} pending={pending}")
-        if trigger:
-            print(f"    [{self.name}] 栅栏集齐（{len(self.live_cms_ids())} 台 cms）-> "
-                  f"向 {len(self.backtest_nodes())} 台 bes 下发 update_daily(days=1)")
-            self.fanout_daily()
-        else:
-            print(f"    [{self.name}] 不触发（{'已触发' if self.triggered else '未集齐'}）")
-        return 200, {"status": 0, "msg": "success",
-                     "data": {"triggered": trigger, "pending": pending}}
-
-    def report_reload_done(self, reporter, date_str):
-        """栅栏核心：跨天重置；集齐全部 live cms 且当天未触发时才触发一次。"""
-        live = self.live_cms_ids()
-        if date_str != self.barrier_date:
-            self.barrier_date, self.reported, self.triggered = date_str, set(), False
-        self.reported.add(reporter)
-        pending = sorted(set(live) - self.reported)
-        trigger = not self.triggered and bool(live) and not pending
-        if trigger:
-            self.triggered = True
-        return trigger, pending
-
-    def _post_bes(self, path, payload=None):
-        for rec in self.backtest_nodes():
-            http_json("POST", rec["server_url"] + path, payload)
-
-    def fanout_daily(self):
-        """对应 reload_proxy_server(mode="daily", days=1)：向全部 bes 发 update_daily。"""
-        self._post_bes("/api/quote/update_daily", {"days": 1})
-
-    def fallback_full_reload(self):
-        """对应 CDailyReloadTaskScheduler.execute：不看栅栏，无条件全量 reload。"""
-        print(f"    [{self.name}] 04:00 兜底: 无条件向 {len(self.backtest_nodes())} 台 bes "
-              "下发 /api/quote/reload")
-        self._post_bes("/api/quote/reload")
+from reload_common import force_utf8_stdio, http_json, section
+from reload_components import BesNode, Center
 
 
 def report_barrier(center, node_id, date_str, label):
@@ -199,7 +35,8 @@ def print_bes_state(bes_nodes, date_str):
 def main():
     force_utf8_stdio()
     parser = argparse.ArgumentParser(description="演示夜间 reload 栅栏、多中心上报与 04:00 兜底")
-    parser.parse_args()
+    args = parser.parse_args()
+    print(f"[参数] {vars(args)}", flush=True)
 
     date1, date2, date3, date4 = "2026-12-18", "2026-12-19", "2026-12-21", "2026-12-22"
     bes_nodes, centers = [], []

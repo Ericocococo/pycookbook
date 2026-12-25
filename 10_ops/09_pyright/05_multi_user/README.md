@@ -18,7 +18,7 @@
 
 ## 文件说明
 
-每个阶段目录完全自包含（各自有 interface/、templates/、client/、http_server.py），可独立运行。
+每个阶段目录完全自包含（各自有 interface/、templates/、client/、http_server.py 与 bridge.py 的内部模块），可独立运行；内部模块也按阶段各自保留一份，阶段之间不共用。
 
 | 目录 | 内容 | HTTP 端口 | WS 端口 |
 |------|------|----------|---------|
@@ -35,6 +35,14 @@
 | `templates/index.html` | Monaco Editor 前端（补全、诊断、悬浮、参数提示） |
 | `client/ws_client.py` | 多用户并发测试客户端 |
 | `interface/` | ntrade 量化 API 接口定义（Pyright 据此提供补全） |
+| `virtual_paths.py` | 内部模块，不单独运行：虚拟 URI ↔ 磁盘路径 / session 文件名映射 |
+| `lsp_framing.py` | 内部模块，不单独运行：LSP 消息读写（Content-Length 头 + JSON 体） |
+| `completion_ranking.py` | 内部模块，不单独运行：把 typing 符号与 dunder 排到补全末尾 |
+| `bridge_server.py` | 内部模块，不单独运行：FastAPI `app`、路由与 `/lsp` 端点 |
+| `langserver.py` | 内部模块，不单独运行（阶段3）：定位 `pyright-langserver` |
+| `pyright_manager.py` | 内部模块，不单独运行（阶段2）：共享 Pyright 启动与初始化 |
+| `message_router.py` | 内部模块，不单独运行（阶段2）：会话状态、ID 映射与出站路由 |
+| `pyright_worker.py` | 内部模块，不单独运行（阶段3）：单个 Worker 的 Pyright 进程与路由 |
 
 ## 运行方式
 

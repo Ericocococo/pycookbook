@@ -13,7 +13,7 @@ Python 3.12。
    → context.py 的 set/get/clear + api.py 的薄转发函数
 
 2. ABC + 工厂方法 + 延迟导入（02_abc_factory）
-   → context.py 的 BaseDataProvider/BaseBroker + TradeContext.backtest()
+   → base_contracts.py 的 BaseDataProvider/BaseBroker + context.py 的 TradeContext.backtest()
 
 3. Mixin 组装（03_mixin_assembly）
    → backtest_impl.py 的 MarketMixin + CalendarMixin → BacktestDataProvider
@@ -26,8 +26,10 @@ Python 3.12。
     本 demo                    ntrade 真实代码
     ─────────────────────────────────────────────────
     context.py                 _impl/_runtime/nt_context.py
+    base_contracts.py          _impl/_runtime/nt_context.py（BaseDataProvider / BaseBroker）
     api.py                     _impl/ntdata.py + _impl/nttrader.py
-    backtest_impl.py           _impl/backtest/_data/ + _impl/backtest/_broker.py
+    backtest_impl.py           _impl/backtest/_data/
+    broker.py                  _impl/backtest/_broker.py
     engine.py                  _impl/backtest/_adapter.py + C++ BacktestEngine
 
 ## 运行方式

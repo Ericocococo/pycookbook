@@ -9,6 +9,10 @@
 | [templates/index.html](templates/index.html) | Monaco Editor 前端页面（连接 4001） |
 | [client/ws_client.py](client/ws_client.py) | 多用户并发测试客户端，默认端口 4001（见 [client/README.md](client/README.md)） |
 | [interface/](interface/) | ntquant 接口声明包，供 Pyright 补全（见 [interface/README.md](interface/README.md)） |
+| [virtual_paths.py](virtual_paths.py) | 内部模块，不单独运行：虚拟路径 ↔ 磁盘真实路径重写 |
+| [lsp_framing.py](lsp_framing.py) | 内部模块，不单独运行：LSP 消息读写 |
+| [completion_ranking.py](completion_ranking.py) | 内部模块，不单独运行：补全排序（typing 符号与 dunder 排到末尾） |
+| [bridge_server.py](bridge_server.py) | 内部模块，不单独运行：FastAPI `app` 与 `/lsp` 端点 |
 
 ## 运行
 

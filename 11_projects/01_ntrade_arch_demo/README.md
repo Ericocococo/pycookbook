@@ -64,7 +64,7 @@ ntrade 用三层架构实现「策略代码写一份，回测/实盘随意切换
 | [01_strategy_protocol](05_adapter/01_strategy_protocol.py) | 适配器：把任意函数包装成引擎认得的协议对象 | 解释"为什么需要 adapter" |
 | [02_dual_mode](05_adapter/02_dual_mode.py) | 双模式策略：single / init+handlebar 手动适配 | ⚠️ 真实靠自动探测（见 03_auto_detect） |
 | [03_auto_detect](05_adapter/03_auto_detect.py) | ★ 真实机制：按函数名自动探测模式 + 内省 handlebar 参数 | 对齐 strategy_loader |
-| [06/](06_mini_backtest/) | 完整小框架：api/context/backtest_impl/engine 四件套 | 前面全部概念的组合 |
+| [06/](06_mini_backtest/) | 完整小框架：api/context/base_contracts/backtest_impl/broker/engine 六件套 | 前面全部概念的组合 |
 | [01_run_backtest](06_mini_backtest/01_run_backtest.py) | 跑一次完整回测（体验入口，30 秒不求懂） | 第一步先跑这个 |
 | [02_t1_semantics](06_mini_backtest/02_t1_semantics.py) | T+1 与挂单撮合语义单独演示（四天场景） | 交易层细节 |
 

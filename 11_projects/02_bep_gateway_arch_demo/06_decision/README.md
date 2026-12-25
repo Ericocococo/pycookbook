@@ -2,6 +2,16 @@
 
 > 第 6 步（最后一步）：把前 4 步的机制变成一把判断尺子，回答「我的项目需不需要自研网关 / 注册中心 / 控制面」。
 
+## 目录里的文件
+
+| 文件 | 角色 | 作用 |
+|---|---|---|
+| [01_decision_helper.py](01_decision_helper.py) | **入口** | 参数解析、`--list` / `--scenario` / 全量输出编排 |
+| [decision_scenarios.py](decision_scenarios.py) | **内部模块，不单独运行** | 规模 / 判定常量、结论文案、场景维度与 10 个内置场景 |
+| [decision_rules.py](decision_rules.py) | **内部模块，不单独运行** | `evaluate(scenario)`：五问决策树规则求值 |
+| [decision_advice.py](decision_advice.py) | **内部模块，不单独运行** | 按规模与命中维度生成推荐列表（`_recommended`）与原因（`_why`） |
+| [decision_output.py](decision_output.py) | **内部模块，不单独运行** | 场景详情 / 速查表 / 未实测提示输出与 `resolve_scenario` 查找 |
+
 ## 运行
 
 纯标准库，Python 3.11+。在仓库根目录执行：

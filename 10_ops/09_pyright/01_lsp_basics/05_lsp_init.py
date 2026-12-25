@@ -18,32 +18,10 @@ Pyright 才会开始检查代码。
   ③ didOpen（通知，Pyright 开始检查，推送诊断）
 """
 
-import json
 import shutil
 import subprocess
 
-
-def _read_message(p) -> dict | None:
-    """读一条 LSP 消息：先读 Content-Length 头，再读对应字节数的 JSON 体"""
-    content_length = 0
-    while True:
-        line = p.stdout.readline()  # bytes，如 b'Content-Length: 119\r\n'
-        if not line:
-            return None
-        if line.startswith(b"Content-Length:"):
-            content_length = int(line.split(b":")[1])
-        if not line.strip():  # 空行 = 头部结束
-            break
-    return json.loads(p.stdout.read(content_length))
-
-
-def _send(p, data: dict) -> None:
-    """发一条 LSP 消息：JSON 转 bytes，前面加 Content-Length 头"""
-    body = json.dumps(data).encode()  # dict → JSON 字符串 → bytes
-    cb = f"Content-Length: {len(body)}\r\n\r\n".encode() + body
-    print(cb)
-    p.stdin.write(cb)
-    p.stdin.flush()
+from lsp_framing import read_message, send_message
 
 
 def demo():
@@ -58,7 +36,7 @@ def demo():
 
     # ── ① initialize（请求，带 id，期待响应）──
     print("① initialize（请求）")
-    _send(p, {
+    send_message(p, {
         "jsonrpc": "2.0",
         "id": 1,
         "method": "initialize",
@@ -70,14 +48,14 @@ def demo():
     })
 
     while True:
-        msg = _read_message(p)
+        msg = read_message(p)
         if msg and msg.get("id") == 1:  # 等 id=1 的响应（跳过启动日志）
             print(f"  收到响应，id={msg['id']}")
             break
 
     # ── ② initialized（通知，无 id，不期待响应）──
     print("② initialized（通知）")
-    _send(p, {
+    send_message(p, {
         "jsonrpc": "2.0",
         "method": "initialized",
         "params": {}
@@ -105,7 +83,7 @@ def demo():
     #   version    文档版本号，每次改动 +1，Pyright 靠它判断新旧
     #   text       文件的完整内容（真正要检查的代码）
     print("③ didOpen（通知）")
-    _send(p, {
+    send_message(p, {
         "jsonrpc": "2.0",
         "method": "textDocument/didOpen",
         "params": {
@@ -128,27 +106,10 @@ def demo():
     {'jsonrpc': '2.0', 'method': 'window/logMessage', 'params': {'type': 3, 'message': 'No source files found.'}}
     {'jsonrpc': '2.0', 'method': 'textDocument/publishDiagnostics', 'params': {'uri': 'file:///demo.py', 'version': 1, 'diagnostics': [{'range': {'start': {'line': 0, 'character': 9}, 'end': {'line': 0, 'character': 16}}, 'message': 'Type "Literal[\'hello\']" is not assignable to declared type "int"\n\xa0\xa0"Literal[\'hello\']" is not assignable to "int"', 'severity': 1, 'code': 'reportAssignmentType', 'source': 'Pyright', 'codeDescription': {'href': 'https://github.com/microsoft/pyright/blob/main/docs/configuration.md#reportAssignmentType'}}]}}
     """
-    # ── Pyright 分析完主动推送的诊断结果，编辑器画红色波浪线就靠它 ──
-    # 注意：line / character 都从 0 开始，转人类习惯要 +1
-    a = {
-        'method': 'textDocument/publishDiagnostics',  # 诊断推送（服务器主动发，不是回复某个请求）
-        'params': {
-            'uri': 'file:///demo.py',                 # 哪个文件的诊断（多文件时区分）
-            'diagnostics': [{                          # 诊断列表，一个错误一项（这里只有 1 个）
-                # range = 波浪线画在哪：第0行第9列 到 第0行第16列，正好框住 "hello"
-                'range': {'start': {'line': 0, 'character': 9},
-                          'end': {'line': 0, 'character': 16}},
-                # message = 鼠标悬停在波浪线上显示的错误文字
-                'message': 'Type "Literal[\'hello\']" is not assignable to declared type "int"',
-                'severity': 1,                         # 严重级别：1=Error红 2=Warning黄 3=Info蓝 4=Hint灰
-                'code': 'reportAssignmentType',        # 规则名，点它能跳到规则文档
-                'source': 'Pyright',                   # 谁报的错（可能有多个检查器同时工作）
-            }]
-        }}
-    # ↑ 编辑器拿到后：按 range 画线、按 severity 选颜色、悬停显示 message
+    # 诊断推送示例与字段说明见 lsp_message_fixtures.py
     # 等诊断推送（Pyright 主动发的 publishDiagnostics）
     while True:
-        msg = _read_message(p)
+        msg = read_message(p)
         print(msg)
         if msg and msg.get("method") == "textDocument/publishDiagnostics":
             diags = msg["params"]["diagnostics"]

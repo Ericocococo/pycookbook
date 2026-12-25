@@ -5,7 +5,10 @@
 
 | 文件 | 内容 |
 |------|------|
-| [01_kbqa.py](01_kbqa.py) | KBQA 演示：模板匹配问题解析 + 图查询，可运行零依赖 |
+| [01_kbqa.py](01_kbqa.py) | KBQA 演示入口：模板匹配问题解析 + 图查询，按序调用各阶段 |
+| [kb_graph.py](kb_graph.py) | ① 准备：小知识图谱 + 建图演示，可单独运行（依赖 networkx） |
+| [question_parser.py](question_parser.py) | ② 问句解析：实体识别 + 意图模式匹配，可单独运行（零依赖） |
+| [qa_engine.py](qa_engine.py) | ③ 图查询 + 答案组装（多跳增强），可单独运行（依赖 networkx） |
 | [02_graphrag.md](02_graphrag.md) | GraphRAG：知识图谱 + 大模型检索增强（概念 + 架构） |
 
 ## 1. 知识点
@@ -33,7 +36,27 @@ python 01_kbqa.py            # KBQA 演示（零依赖）
 pip install networkx         # 如未装
 ```
 
-## 3. 术语速查
+## 3. 阶段模块
+
+### kb_graph.py
+
+- 运行：`python kb_graph.py`
+- 内容：用 9 条三元组构建有向图并打印边列表（①），依赖 `networkx`。
+- 输出：`① 知识图谱（来自文本抽取的 9 条三元组）` 与边列表。
+
+### question_parser.py
+
+- 运行：`python question_parser.py`
+- 内容：展示 4 个问句的实体 + 意图两步解析结果（②），零依赖。
+- 输出：`② 问句解析（实体 + 意图两步）`。
+
+### qa_engine.py
+
+- 运行：`python qa_engine.py`
+- 内容：单独运行会先建图，再对 6 个问句执行问答并做多跳增强（③），依赖 `networkx`。
+- 输出：① 建图 + ③ 问答演示。
+
+## 4. 术语速查
 
 | 词汇 | 全称/英文 | 说明 |
 |------|------|------|

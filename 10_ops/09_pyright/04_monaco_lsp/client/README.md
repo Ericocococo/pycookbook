@@ -5,6 +5,7 @@
 | 文件 | 作用 |
 |------|------|
 | [ws_client.py](ws_client.py) | 连接桥接服务发送 initialize/didOpen/completion/hover，打印诊断与结果（当前默认连 3002） |
+| [lsp_client.py](lsp_client.py) | 内部模块，不单独运行：`LSPClient` 封装请求/通知/初始化/文档打开/补全/悬浮 |
 
 ## 运行
 

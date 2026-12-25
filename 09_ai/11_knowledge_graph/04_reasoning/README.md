@@ -5,7 +5,10 @@
 
 | 文件 | 内容 |
 |------|------|
-| [01_transe.py](01_transe.py) | TransE 完整小 demo：纯 numpy 实现，训练 + 链接预测 |
+| [01_transe.py](01_transe.py) | TransE 完整小 demo 入口：按序调用数据准备 → 训练 → 链接预测 |
+| [graph_data.py](graph_data.py) | ① 数据准备：实体 / 关系 / 已知三元组，可单独运行 |
+| [transe_train.py](transe_train.py) | ② 训练：SGD + 负采样 + margin loss，可单独运行 |
+| [transe_predict.py](transe_predict.py) | ③ 推理：链接预测 + 逆向补头，可单独运行 |
 
 ## 1. 知识点
 
@@ -41,7 +44,27 @@ pip install numpy
 python 01_transe.py
 ```
 
-## 3. 术语速查
+## 3. 阶段模块
+
+### graph_data.py
+
+- 运行：`python graph_data.py`
+- 内容：输出实体数、关系数、已知三元组条数，并返回名称到序号的索引（①）。
+- 输出：`① 数据：19 实体、5 关系、19 条已知三元组`。
+
+### transe_train.py
+
+- 运行：`python transe_train.py`
+- 内容：先执行数据准备，再训练 TransE（②），每 100 轮及末轮打印 loss。
+- 输出：`① 数据…` 与 `② 训练 TransE…` 的 epoch 日志。
+
+### transe_predict.py
+
+- 运行：`python transe_predict.py`
+- 内容：单独运行会完整执行数据准备 + 训练，再做链接预测与逆向补头（③）。
+- 输出：① ② ③ 三部分（与入口一致）。
+
+## 4. 术语速查
 
 | 词汇 | 全称/英文 | 说明 |
 |------|------|------|
