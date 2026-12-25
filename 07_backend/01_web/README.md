@@ -1,9 +1,10 @@
 # Web 框架
 
-Python 主流 Web 框架横向对比配方。每个子目录覆盖相同的四个切面：最小应用、路由、请求/响应、框架特色功能。
+Python 主流 Web 框架横向对比配方。`00_stdlib_http` 是标准库原生 HTTP 入门（不装框架，先理解请求/响应）；`01`–`04` 四个框架子目录覆盖相同的四个切面：最小应用、路由、请求/响应、框架特色功能。
 
 | 目录 | 框架 | 模型 | 一句话定位 |
 |------|------|------|-----------|
+| [00_stdlib_http/](00_stdlib_http/) | 原生 http.server | 标准库同步多线程 | 不装框架，先理解后端 HTTP 请求/响应基础 |
 | [01_flask/](01_flask/) | Flask | WSGI 同步 | 最成熟的微框架，入门/小站/原型首选 |
 | [02_fastapi/](02_fastapi/) | FastAPI | ASGI 异步 | 自带 Pydantic 校验 + 自动文档，当下 REST API 最推荐 |
 | [03_tornado/](03_tornado/) | Tornado | 异步 + 自带事件循环 | WebSocket / 长连接 / 实时推送最擅长 |
@@ -17,6 +18,8 @@ Python 主流 Web 框架横向对比配方。每个子目录覆盖相同的四�
 | 路由 | `02_routing.py` | `02_routing.py` | `02_routing.py` | `02_routing.py` |
 | 请求/响应 | `03_request_response.py` | `03_request_response.py` | `03_request_response.py` | `03_request_response.py` |
 | 框架特色 | `04_blueprint_error.py` 蓝图+错误处理 | `04_pydantic_depends.py` 校验+依赖注入 | `04_coroutine.py` 异步协程+gather | `04_middleware_blueprint.py` 中间件+蓝图 |
+
+> 原生标准库配方与详细讲解见 [00_stdlib_http/README.md](00_stdlib_http/README.md)。
 
 ## 横向对比
 

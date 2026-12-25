@@ -35,9 +35,11 @@ def main():
         description="单进程服务客户端：依次请求 /health、/api/compute、/api/status。")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT,
                         help=f"服务端端口（默认 {DEFAULT_PORT}）")
-    # 调试时可固定参数：
+    # 调试时可固定参数（IDE 里取消下一行注释即可免输参数）：
     # args = parser.parse_args(["--port", "8081"])
     args = parser.parse_args()
+    # vars(args)：把 Namespace 转成字典方便打印；flush=True：立即刷新输出，不等缓冲区满
+    print(f"[参数] {vars(args)}", flush=True)
     base = f"http://127.0.0.1:{args.port}"
 
     try:

@@ -160,10 +160,12 @@ pycookbook/                               # 顶层仓库(可运行的配方集)
 │       └── 03_mypyc/                            # mypyc 笔记
 │
 ├── 07_backend/                           # ═══ ★ 后端工程 ═══
-│   ├── 01_web/                              # ★通用 web 框架都在这(从 05_frameworks 迁入)
-│   │   ├── 01_fastapi/                       # 01_core / 02_components / 03_ecosystem
-│   │   ├── 02_django/                        # 01_core / 02_components(DRF) / 03_ecosystem
-│   │   └── 03_flask/                         # 01_core / 02_extensions
+│   ├── 01_web/                              # ★ Web 后端入门与框架
+│   │   ├── 00_stdlib_http/                   # 原生 http.server 入门
+│   │   ├── 01_flask/                         # 最小应用 / 路由 / 请求响应 / 蓝图错误
+│   │   ├── 02_fastapi/                       # 最小应用 / 路由 / 请求响应 / Pydantic 依赖等
+│   │   ├── 03_tornado/                       # 最小应用 / 路由 / 请求响应 / 协程
+│   │   └── 04_sanic/                         # 最小应用 / 路由 / 请求响应 / 中间件蓝图
 │   ├── 02_server/                            # socket/wsgi-asgi/部署
 │   ├── 03_database/                          # sqlite/mysql/pg/redis/mongo/sqlalchemy
 │   ├── 04_search/                        # ★新增:elasticsearch/opensearch/meilisearch
@@ -419,6 +421,7 @@ if __name__ == "__main__":
 12. **依赖统一锁在 `pyproject.toml`** —— 换机器一键 `pip install -e .` 装齐。
 13. **按职责拆分示例代码，入口与内部模块分开命名** —— 可独立运行的入口按学习顺序用两位序号（`01_`、`02_`…）；被入口导入或由入口以子进程启动的内部模块用语义名（`common.py`、`upstream.py`、`worker_service.py`）不加序号，并在 README 文件表中注明角色与是否可单独运行。单文件混入多个职责（如服务端 + 客户端 + 自测、worker + upstream + 演示编排）或约 150–200 行以上时拆分，入口只保留编排与清理；不要把单一职责的小脚本按类 / 函数过度拆文件。拆分或改名后同步更新根 README、目录 README 与所有文档引用，并检索旧文件名、旧参数确认无残留。
 14. **回答过的问题要落到注释和 README** —— 用户问到、而 README 或注释未解释清楚的易混代码行 / 参数 / 字段 / 平台判断 / 隐藏行为，回答后同步写进对应源码注释或函数 docstring，并在该脚本的 README 小节补「容易看不懂的地方」条目；不能只在聊天里解释。
+15. **解析参数后打印实际参数** —— 使用 `argparse` 的脚本在 `parse_args` 后立即执行 `print(f"[参数] {vars(args)}", flush=True)`；命令行传参和调试预设两种方式都打印，便于确认实际生效参数。
 
 ---
 

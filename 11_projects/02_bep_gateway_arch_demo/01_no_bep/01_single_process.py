@@ -86,9 +86,11 @@ def main():
         description="单进程服务演示：一个进程监听一个端口，客户端用 02_single_process_client.py。")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT,
                         help=f"监听端口（默认 {DEFAULT_PORT}；0 表示由系统分配）")
-    # 调试时可固定参数：
+    # 调试时可固定参数（IDE 里取消下一行注释即可免输参数）：
     # args = parser.parse_args(["--port", "8081"])
     args = parser.parse_args()
+    # vars(args)：把 Namespace 转成字典方便打印；flush=True：立即刷新输出，不等缓冲区满
+    print(f"[参数] {vars(args)}", flush=True)
 
     try:
         server = DemoServer(("127.0.0.1", args.port), DemoHandler)

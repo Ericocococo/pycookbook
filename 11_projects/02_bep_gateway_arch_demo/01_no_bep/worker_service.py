@@ -65,9 +65,11 @@ def main():
     parser.add_argument("--port", type=int, default=9001,
                         help="监听端口（默认 9001；0 表示由系统分配）")
     parser.add_argument("--name", default="W1", help="worker 名称（默认 W1）")
-    # 调试时可固定参数：
+    # 调试时可固定参数（IDE 里取消下一行注释即可免输参数）：
     # args = parser.parse_args(["--port", "9001", "--name", "W1"])
     args = parser.parse_args()
+    # vars(args)：把 Namespace 转成字典方便打印；flush=True：立即刷新输出
+    print(f"[参数] {vars(args)}", flush=True)
 
     try:
         server = WorkerServer(("127.0.0.1", args.port), WorkerHandler, args.name)

@@ -14,6 +14,14 @@
 
 **记住一句：** 节点固定、没有业务负载语义、没有跨节点协调时，不需要 bep；判据不是用了什么框架——Flask、FastAPI、Tornado 在同等规模与需求下结论相同。框架部署命令未在本机实测。
 
+## 前置知识（通用配方里）
+
+- 原生 `http.server` 入门：[00_stdlib_http](../../../07_backend/01_web/00_stdlib_http/README.md)
+- `*args` / `**kwargs`：[07_star_unpack.py](../../../01_language/02_advanced/04_functions/07_star_unpack.py)
+- `vars()`：[02_introspection.py](../../../01_language/02_advanced/02_reflection/02_introspection.py)
+- `flush=True`：[02_print.py](../../../01_language/01_basic/02_repr/02_print.py)
+- `argparse`：[03_stdlib/01_argparse/](../../../03_stdlib/01_argparse/README.md)
+
 ## 目录里的文件
 
 | 文件 | 角色 | 作用 |
@@ -67,6 +75,7 @@ PY="/d/ProgramData/anaconda3/envs/quant311/python.exe"
 启动日志：
 
 ```text
+[参数] {'port': 8081}
 [serve] 监听 http://127.0.0.1:8081  pid=42160，Ctrl+C 退出
 ```
 
@@ -103,6 +112,9 @@ PY="/d/ProgramData/anaconda3/envs/quant311/python.exe"
 - `allow_reuse_address = os.name != "nt"`：`os.name` 是操作系统名，Windows 为 `"nt"`、Linux/macOS 为 `"posix"`。这行在 Windows 上结果是 `False`（端口被占用时直接报错，避免两个进程静默绑定同一端口），在 Linux/macOS 上结果是 `True`（允许端口复用，Ctrl+C 后能立即重启）。
 - `def log_message(self, fmt, *args): pass`：父类每处理一个请求会调用它写访问日志；`fmt` 是格式字符串（format），`*args` 是填充参数（如请求行、状态码、大小）。这里重写为 `pass` 直接吞掉日志，保持输出干净。
 - `self.served_count = 0`：服务实例自己的请求计数器，启动为 0；每次 `/api/compute` 通过 `self.server.served_count += 1` 累加，`/api/status` 读它；只在内存里，重启归零。
+- `# args = parser.parse_args(["--port", "8081"])`：调试预设。IDE 里取消这行注释，就会固定用 `8081` 端口、不用命令行传参；命令行运行时保持注释，使用真正的 `args = parser.parse_args()`。
+- `vars(args)`：`args` 是 `argparse.Namespace` 对象（如 `Namespace(port=8081)`）；`vars(args)` 把它的属性转成字典（`{'port': 8081}`）再打印，更直观。
+- `flush=True`：打印后立刻刷新输出缓冲区。服务端打印完马上进入 `serve_forever()` 阻塞，加它可保证启动日志立即出现；输出重定向到文件 / 管道时也能立刻看到。
 
 **注意事项**：
 
@@ -137,6 +149,7 @@ PY="/d/ProgramData/anaconda3/envs/quant311/python.exe"
 输出示例：
 
 ```text
+[参数] {'port': 8081}
 ① GET  /health       HTTP 200 -> {'status': 'ok', 'service': 'single-process-demo', 'pid': 42160}
 ② POST /api/compute  HTTP 200 -> served_by=single-process pid=42160 served_count=1
 ③ GET  /api/status   HTTP 200 -> served_by=single-process pid=42160 served_count=1
