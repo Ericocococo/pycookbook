@@ -1,39 +1,40 @@
-"""单进程单实例：一个进程监听一个端口，不需要 nginx / bep / be_center。
+"""单进程服务端：一个进程监听一个端口，不需要 nginx / bep / be_center。
 
 Python 3.11+，仅用标准库：
-    python 01_single_process.py                  # 自测：起服务 → 3 个请求 → 清理
-    python 01_single_process.py --serve          # 前台常驻（默认端口 8081）
-    python 01_single_process.py --serve --port 9000
+    python 01_single_process.py              # 监听 127.0.0.1:8081，Ctrl+C 退出
+    python 01_single_process.py --port 9000  # 指定端口
+    python 01_single_process.py --port 0     # 由系统分配端口（启动日志打印实际地址）
 
-演示：GET /health、POST /api/compute、GET /api/status；打印 served_by / pid / served_count。
-结论：单进程没有多实例选节点、服务发现、跨节点协调，不需要网关 / 注册中心；
-Flask 的 flask run、FastAPI 的 uvicorn app:app 都是这个形态。
+接口：GET /health、GET/POST /api/compute、GET /api/status。
+客户端见同目录 02_single_process_client.py（另开一个终端运行）。
+结论：单进程没有多实例选节点、服务发现、跨节点协调，不需要网关 / 注册中心。
 """
 
 import argparse
 import json
 import os
 import sys
-import threading
 import urllib.parse
-import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 SERVICE_NAME = "single-process-demo"
 SERVED_BY = "single-process"
 DEFAULT_PORT = 8081
-TIMEOUT = 5.0
 
 
 class DemoServer(ThreadingHTTPServer):
     """单进程服务：一个端口，多连接由线程处理（仅演示）。"""
 
+    # 请求线程设为守护线程：主程序退出时不等待请求线程收尾
+    # （ThreadingHTTPServer 默认已是 True，这里显式写出）
     daemon_threads = True
-    # Windows 上 SO_REUSEADDR 会让两个进程静默绑定同一端口，只在 POSIX 开启
+    # os.name 在 Windows 上是 "nt"，Linux / macOS 上是 "posix":
+    # Windows 不开启地址复用，避免两个进程静默绑定同一端口；POSIX 开启，Ctrl+C 后可立即重启
     allow_reuse_address = os.name != "nt"
 
     def __init__(self, addr, handler):
         super().__init__(addr, handler)
+        # 当前服务实例累计处理的 /api/compute 请求数（内存态，重启后清零）
         self.served_count = 0
 
 
@@ -41,7 +42,7 @@ class DemoHandler(BaseHTTPRequestHandler):
     """路由：/health、/api/status、/api/compute。"""
 
     def log_message(self, fmt, *args):
-        """关闭默认访问日志，保持输出干净。"""
+        """关闭默认访问日志：父类每处理一个请求会调用它，fmt 是格式字符串，*args 是填充参数。"""
 
     def _send_json(self, status, payload):
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -78,19 +79,21 @@ class DemoHandler(BaseHTTPRequestHandler):
         self._compute({"method": "POST", "body": body})
 
 
-def request(opener, url, payload=None):
-    """发 GET，或带 JSON body 的 POST；返回 (状态码, JSON dict)。"""
-    data = json.dumps(payload).encode("utf-8") if payload is not None else None
-    req = urllib.request.Request(url, data=data, method="POST" if data else "GET")
-    with opener.open(req, timeout=TIMEOUT) as resp:
-        return resp.status, json.loads(resp.read().decode("utf-8"))
+def main():
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
+    parser = argparse.ArgumentParser(
+        description="单进程服务演示：一个进程监听一个端口，客户端用 02_single_process_client.py。")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT,
+                        help=f"监听端口（默认 {DEFAULT_PORT}；0 表示由系统分配）")
+    # 调试时可固定参数：
+    # args = parser.parse_args(["--port", "8081"])
+    args = parser.parse_args()
 
-
-def run_serve(port):
     try:
-        server = DemoServer(("127.0.0.1", port), DemoHandler)
+        server = DemoServer(("127.0.0.1", args.port), DemoHandler)
     except (OSError, OverflowError) as exc:
-        print(f"[错误] 端口 {port} 无法监听：{exc}")
+        print(f"[错误] 端口 {args.port} 无法监听：{exc}")
         return 1
     url = f"http://127.0.0.1:{server.server_address[1]}"
     print(f"[serve] 监听 {url}  pid={os.getpid()}，Ctrl+C 退出", flush=True)
@@ -102,47 +105,6 @@ def run_serve(port):
         server.server_close()
         print("[serve] 已关闭")
     return 0
-
-
-def run_demo():
-    server = DemoServer(("127.0.0.1", 0), DemoHandler)
-    thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05},
-                              daemon=True)
-    thread.start()
-    base = f"http://127.0.0.1:{server.server_address[1]}"
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    try:
-        print(f"服务已启动：{base}  pid={os.getpid()}（自测时服务与客户端在同一进程）")
-        status, health = request(opener, f"{base}/health")
-        print(f"① GET  /health       HTTP {status} -> {health}")
-        payload = {"factor": "momentum_20d", "symbols": ["000001.SZ", "600000.SH"]}
-        status, compute = request(opener, f"{base}/api/compute", payload)
-        print(f"② POST /api/compute  HTTP {status} -> served_by={compute['served_by']} "
-              f"pid={compute['pid']} served_count={compute['served_count']}")
-        status, resp = request(opener, f"{base}/api/status")
-        data = resp["data"]
-        print(f"③ GET  /api/status   HTTP {status} -> served_by={data['served_by']} "
-              f"pid={data['pid']} served_count={data['served_count']}")
-        print("结论：单进程单实例不需要 nginx / bep / be_center；"
-              "Flask 的 flask run、FastAPI 的 uvicorn app:app 都是这个形态。")
-        return 0
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
-        print("已清理：服务线程已停止")
-
-
-def main():
-    for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(
-        description="单进程单实例 HTTP 服务演示：默认自测，--serve 前台常驻。")
-    parser.add_argument("--serve", action="store_true", help="前台常驻运行服务（默认自测后退出）")
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT,
-                        help=f"--serve 时监听端口（默认 {DEFAULT_PORT}；0 表示由系统分配）")
-    args = parser.parse_args()
-    return run_serve(args.port) if args.serve else run_demo()
 
 
 if __name__ == "__main__":
