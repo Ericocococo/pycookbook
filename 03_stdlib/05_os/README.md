@@ -8,6 +8,20 @@
 | `04_env.py` | 环境变量:os.environ 读写 / expandvars / 常用变量 / 子进程继承 |
 | `05_process.py` | 进程与系统常量:name/sep/pathsep / pid / cpu_count / urandom / os.times |
 
+## 运行
+
+标准库，无需安装，Python 3.12。在本目录执行：
+
+```bash
+python 01_path.py
+python 02_dir_ops.py
+python 03_file_ops.py
+python 04_env.py
+python 05_process.py
+```
+
+01–03 会在脚本旁 `data/` 目录生成文件（已被 `.gitignore` 忽略，运行时清空重建）；03 在 Windows 下创建符号链接需要管理员权限或开发者模式，脚本会自动跳过。
+
 
 ## 适用
 

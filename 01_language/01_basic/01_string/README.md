@@ -8,6 +8,18 @@
 | [04_slice.py](04_slice.py) | 索引与切片：正负索引 / 切片 / 步长 / 反转 |
 | [05_encode.py](05_encode.py) | 编码：str/bytes 互转 / encode / decode / 乱码原因 |
 
+## 运行
+
+Python 3.12，只用标准库。在本目录执行：
+
+```bash
+python 01_create.py
+python 02_format.py
+python 03_methods.py
+python 04_slice.py
+python 05_encode.py
+```
+
 ## 核心概念
 
 | 术语 | 含义 |

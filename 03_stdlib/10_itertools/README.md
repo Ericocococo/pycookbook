@@ -9,6 +9,16 @@
 | [02_finite.py](02_finite.py) | `chain`/`islice`/`takewhile`/`dropwhile`/`zip_longest`/`accumulate` 等 |
 | [03_combinatoric.py](03_combinatoric.py) | `product`/`permutations`/`combinations`/`combinations_with_replacement` |
 
+## 运行
+
+Python 3.12，只用标准库。在本目录执行：
+
+```bash
+python 01_infinite.py
+python 02_finite.py
+python 03_combinatoric.py
+```
+
 ## 核心概念
 
 | 函数 | 一句话 |

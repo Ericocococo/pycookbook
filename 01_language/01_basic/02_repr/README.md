@@ -7,6 +7,17 @@
 | [03_pprint.py](03_pprint.py) | `pprint`：嵌套结构漂亮打印 / `width` / `depth` / `pformat` |
 | [04_id_hash.py](04_id_hash.py) | `id` / `is` vs `==` / `hash` / `__hash__` / 小整数缓存陷阱 |
 
+## 运行
+
+Python 3.12，只用标准库。在本目录执行：
+
+```bash
+python 01_repr_str.py
+python 02_print.py
+python 03_pprint.py
+python 04_id_hash.py
+```
+
 ## 核心概念
 
 | 术语 | 含义 |

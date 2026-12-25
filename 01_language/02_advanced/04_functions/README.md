@@ -13,6 +13,20 @@ Python 函数是一等对象：可以赋值给变量、作为参数传递、作�
 | [06_class_decorator.py](06_class_decorator.py) | 类实现装饰器（`__call__`），用装饰器修改类 |
 | [07_star_unpack.py](07_star_unpack.py) | `*` / `**`：收集参数、解包调用、赋值捕获、合并序列/字典、仅限关键字/位置参数 |
 
+## 运行
+
+Python 3.12，只用标准库。在本目录执行：
+
+```bash
+python 01_higher_order.py
+python 02_lambda.py
+python 03_closure.py
+python 04_decorator.py
+python 05_decorator_args.py
+python 06_class_decorator.py
+python 07_star_unpack.py
+```
+
 ## 核心概念
 
 | 术语 | 含义 |

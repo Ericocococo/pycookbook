@@ -1,6 +1,8 @@
 """
 LSP JSON-RPC 消息格式参考
 
+运行：python lsp_messages.py（仅打印 LSP 消息格式参考）
+
 掌握：
   - LSP 协议的请求/响应/通知三种消息格式
   - 常用 LSP 方法的参数结构

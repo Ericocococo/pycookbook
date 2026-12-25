@@ -8,6 +8,18 @@
 | `04_hooks.py` | 反序列化钩子:object_hook / parse_float / parse_int |
 | `05_pitfalls.py` | 常见陷阱:单引号 / NaN / 尾逗号 / 中文落盘 / key 被转字符串 |
 
+## 运行
+
+标准库，Python 3.12。在本目录执行：
+
+```bash
+python 01_basic.py
+python 02_format.py
+python 03_custom_types.py
+python 04_hooks.py
+python 05_pitfalls.py
+```
+
 
 ## 适用
 

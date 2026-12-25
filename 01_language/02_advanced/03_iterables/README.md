@@ -11,6 +11,18 @@ Python 的迭代体系是一套基于协议的设计：任何实现了 `__iter__
 | [04_yield_from.py](04_yield_from.py) | `yield from`，委托子生成器，透传 `send`/`throw`/`return` |
 | [05_async_generator.py](05_async_generator.py) | `async def + yield`，异步生成器，`async for`，`__aiter__`/`__anext__` |
 
+## 运行
+
+Python 3.12，只用标准库。在本目录执行：
+
+```bash
+python 01_protocol.py
+python 02_generator_func.py
+python 03_generator_expr.py
+python 04_yield_from.py
+python 05_async_generator.py
+```
+
 ## 核心概念
 
 | 术语 | 含义 |

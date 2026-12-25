@@ -8,6 +8,20 @@
 | `04_read_write.py` | read_text / write_text / read_bytes / write_bytes / open 读写 |
 | `05_operations.py` | mkdir / touch / rename / unlink / rmdir 文件系统操作 |
 
+## 运行
+
+标准库，无需安装，Python 3.4+。在本目录执行：
+
+```bash
+python 01_basic.py
+python 02_navigate.py
+python 03_query.py
+python 04_read_write.py
+python 05_operations.py
+```
+
+04、05 会在脚本旁 `data/` 目录写入产出（已被 `.gitignore` 忽略）。
+
 
 ## 适用
 

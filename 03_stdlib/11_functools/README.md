@@ -11,6 +11,18 @@
 | [04_reduce.py](04_reduce.py) | `reduce`：累积归约，与 `accumulate` 对比，配合 `operator` |
 | [05_singledispatch.py](05_singledispatch.py) | `singledispatch`：按第一个参数类型分发的泛函数 |
 
+## 运行
+
+Python 3.12，只用标准库。在本目录执行：
+
+```bash
+python 01_partial.py
+python 02_wraps.py
+python 03_lru_cache.py
+python 04_reduce.py
+python 05_singledispatch.py
+```
+
 ## 核心概念
 
 | 工具 | 一句话 |
