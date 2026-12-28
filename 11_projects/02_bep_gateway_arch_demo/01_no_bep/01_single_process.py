@@ -80,6 +80,8 @@ class DemoHandler(BaseHTTPRequestHandler):
 
 
 def main():
+    # sys.stdout 是标准输出（正常结果），sys.stderr 是标准错误（错误/诊断）；
+    # Windows 重定向到文件/管道时默认可能是 GBK，统一切 UTF-8 避免中文乱码或报错
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(

@@ -17,6 +17,7 @@
 ## 前置知识（通用配方里）
 
 - 原生 `http.server` 入门：[00_stdlib_http](../../../07_backend/01_web/00_stdlib_http/README.md)
+- `sys` 标准流与编码：[03_stdlib/06_sys/README.md](../../../03_stdlib/06_sys/README.md)
 - `*args` / `**kwargs`：[07_star_unpack.py](../../../01_language/02_advanced/04_functions/07_star_unpack.py)
 - `vars()`：[02_introspection.py](../../../01_language/02_advanced/02_reflection/02_introspection.py)
 - `flush=True`：[02_print.py](../../../01_language/01_basic/02_repr/02_print.py)
@@ -115,6 +116,7 @@ PY="/d/ProgramData/anaconda3/envs/quant311/python.exe"
 - `# args = parser.parse_args(["--port", "8081"])`：调试预设。IDE 里取消这行注释，就会固定用 `8081` 端口、不用命令行传参；命令行运行时保持注释，使用真正的 `args = parser.parse_args()`。
 - `vars(args)`：`args` 是 `argparse.Namespace` 对象（如 `Namespace(port=8081)`）；`vars(args)` 把它的属性转成字典（`{'port': 8081}`）再打印，更直观。
 - `flush=True`：打印后立刻刷新输出缓冲区。服务端打印完马上进入 `serve_forever()` 阻塞，加它可保证启动日志立即出现；输出重定向到文件 / 管道时也能立刻看到。
+- `sys.stdout` / `sys.stderr`：`stdout` 是标准输出（放正常结果），`stderr` 是标准错误（放错误 / 诊断），默认都显示在终端，但它们是两条独立通道（重定向时可以分开）。`for stream in (sys.stdout, sys.stderr): stream.reconfigure(encoding="utf-8", errors="replace")` 把两者编码统一成 UTF-8：Windows 下输出被重定向到文件 / 管道时默认可能是 GBK，直接打印中文会乱码或抛 `UnicodeEncodeError`。
 
 **注意事项**：
 

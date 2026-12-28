@@ -4,6 +4,9 @@
 运行: python io_streams.py
 （由 03_io.py 按顺序调用；也可单独运行）
 
+标准流：stdin = 标准输入、stdout = 标准输出（正常结果）、stderr = 标准错误（错误/诊断），
+默认都显示在终端，但 stdout 与 stderr 是两条独立通道。
+
 演示：
   ① sys.stdin / sys.stdout / sys.stderr：类型、fileno、encoding、line_buffering
   ② sys.__stdout__ / sys.__stdin__：原始流引用（重定向后恢复用）
@@ -16,6 +19,7 @@ def demo01_streams():
     """① sys.stdin / sys.stdout / sys.stderr：类型、fileno、encoding、line_buffering"""
     print("① 标准流属性一览")
     # stdin 在非交互模式下也存在，但演示时避免实际读取
+    # stdout 放正常输出，stderr 放错误/诊断；两者是独立通道，默认都输出到终端
     for name, stream in [("stdout", sys.stdout), ("stderr", sys.stderr)]:
         print(f"  sys.{name}:")
         print("    type:", type(stream))

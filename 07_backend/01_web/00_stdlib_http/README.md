@@ -86,11 +86,13 @@ GET http://127.0.0.1:47231/health -> HTTP 200 {"status": "ok"}
 - `daemon_threads = True`：每个请求的线程是守护线程，主程序退出时不等待它们收尾（`ThreadingHTTPServer` 默认已是 True）。
 - `allow_reuse_address = os.name != "nt"`：`os.name` 在 Windows 上是 `"nt"`，Linux / macOS 上是 `"posix"`；Windows 关闭地址复用，避免两个进程静默绑定同一端口；其他系统开启，Ctrl+C 后可立即重启。
 - `log_message(self, fmt, *args)`：父类每处理一个请求会调用它写日志；`fmt` 是格式字符串，`*args` 是填充参数。重写为 `pass` 关闭访问日志。
+- `sys.stdout` / `sys.stderr`：标准输出 / 标准错误，默认都显示在终端，但属于两条独立通道；这里把两者一起 `reconfigure(encoding="utf-8", errors="replace")`，避免 Windows 重定向到文件或管道时按 GBK 编码导致中文乱码 / 报错。
 - `Content-Length` 必须等于响应体字节数；设置 `Content-Length` 后再 `wfile.write(body)`，客户端才知道响应什么时候结束。
 - `http.server` 只适合教学和轻量工具，生产后端请用 Flask / FastAPI / Tornado / Sanic 等框架，并配 gunicorn / uvicorn / nginx。
 
 ## 前置知识与下一步
 
+- `sys` 标准流与编码：[03_stdlib/06_sys/README.md](../../../03_stdlib/06_sys/README.md)
 - `*args`：[07_star_unpack.py](../../../01_language/02_advanced/04_functions/07_star_unpack.py)
 - `vars()`：[02_introspection.py](../../../01_language/02_advanced/02_reflection/02_introspection.py)
 - `flush=True`：[02_print.py](../../../01_language/01_basic/02_repr/02_print.py)

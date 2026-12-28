@@ -5,6 +5,7 @@
 | `01_info.py` | 版本、平台、路径、数值限制等解释器静态信息 |
 | `02_path_modules.py` | 模块搜索路径 sys.path、已加载模块缓存 sys.modules、import 机制钩子 |
 | `03_io.py` | 入口 · 标准流 stdin/stdout/stderr、编码查询、输出重定向 |
+| `streams_basic.py` | 阶段模块（可单独运行）· 零基础：stdout / stderr、`print(file=...)`、`write()`、`fileno()` |
 | `io_streams.py` | 阶段模块（可单独运行）· 标准流属性 / 原始流引用 / 编码查询 |
 | `io_output.py` | 阶段模块（可单独运行）· stdout 重定向 / write vs print / flush / stream 参数 |
 | `04_argv_exit.py` | 命令行参数解析、sys.exit 与 SystemExit 捕获、解释器启动标志 |
@@ -25,6 +26,7 @@ python 04_argv_exit.py
 python 05_internals.py
 
 # 阶段模块：可单独运行，按学习顺序
+python streams_basic.py
 python io_streams.py
 python io_output.py
 python internals_memory.py
@@ -32,6 +34,21 @@ python internals_runtime.py
 ```
 
 `03_io.py` / `io_output.py` 会在脚本旁 `data/` 目录写入 `pprint_out.txt`（已被 `.gitignore` 忽略）。
+
+### streams_basic.py
+
+运行：`python streams_basic.py`
+
+内容：标准流零基础 ①–④ —— `print()` 默认写 stdout、`file=sys.stderr` 写 stderr、`write()` 不自动换行、`fileno()` 查看文件描述符、两条通道独立重定向。
+
+预期输出：`① stdout：这是一条正常结果`、`② stdout.write：不自动换行，需要自己写 \n`、`③` 三个流的 fileno（0 / 1 / 2）、`④ 正常结果 -> stdout`；其中 `stderr.write`、`file=sys.stderr` 和 `④ 诊断信息 -> stderr` 写在标准错误，终端默认都能看到，重定向后分别进入不同文件。
+
+重定向练习：
+
+```bash
+python streams_basic.py > out.txt 2> err.txt
+# out.txt 只包含 stdout 内容；err.txt 只包含 stderr 内容
+```
 
 ### io_streams.py
 
@@ -64,6 +81,16 @@ python internals_runtime.py
 内容：解释器内部机制 ④–⑥ —— intern 字符串驻留、is_finalizing、exc_info 异常三元组。
 
 预期输出：intern 前后 `is` 对比与适用场景说明；`is_finalizing()` 为 False 且 ResourceWatcher 正常析构；except 块内外 exc_info 分别为异常三元组与 `(None, None, None)`，嵌套异常显示 ValueError / RuntimeError。
+
+## 核心概念
+
+| 名称 | 文件描述符 | 用途 | 说明 |
+|---|---|---|---|
+| `sys.stdin` | 0 | 标准输入 | 程序读取输入的默认来源（键盘、管道、重定向文件） |
+| `sys.stdout` | 1 | 标准输出 | `print()` 默认写到这里，放正常结果 |
+| `sys.stderr` | 2 | 标准错误 | 放错误、警告、诊断信息；`traceback` 也走这里 |
+
+`stdout` 和 `stderr` 是两条独立通道，默认都显示在终端；重定向时可以分开（`> out.txt` 只重定向 stdout，`2> err.txt` 重定向 stderr，`2>&1` 合并）。零基础示例先跑 [streams_basic.py](streams_basic.py)，再跑 [io_streams.py](io_streams.py) 看属性、[io_output.py](io_output.py) 看重定向与 `flush`。`stream.reconfigure(encoding="utf-8", errors="replace")` 用于重新设置文本流的编码和错误处理策略；Windows 下输出被重定向到文件 / 管道时默认可能使用 GBK，统一改成 UTF-8 可避免中文乱码或 `UnicodeEncodeError`。
 
 ## 适用
 
