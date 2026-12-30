@@ -99,24 +99,51 @@ PY="/d/ProgramData/anaconda3/envs/quant311/python.exe"
 | `served_count` | 累计处理的 `/api/compute` 请求数 |
 | `info` | 请求附加信息：`method` 与 POST 的 JSON `body` |
 
+**请求日志**：每收到请求打印 `[请求] 方法 完整 URL`（协议 + Host + 原始路径）；POST 解析出请求体后打印 `[请求体] JSON`（中文不转义）。默认访问日志仍由 `log_message` 关闭。
+
+```text
+[请求] GET http://127.0.0.1:8081/health
+[请求] POST http://127.0.0.1:8081/api/compute
+[请求体] {"factor": "momentum_20d", "symbols": ["000001.SZ", "600000.SH"]}
+```
+
 **内部结构**：
 
 | 符号 | 作用 |
 |---|---|
 | `DemoServer` | 继承 `ThreadingHTTPServer`；保存 `served_count`；Windows 不开地址复用，避免两个进程静默绑定同一端口 |
 | `DemoHandler` | 继承 `BaseHTTPRequestHandler`；`do_GET` / `do_POST` 按路径分发；`_send_json` 统一写 JSON；`_compute` 累加计数 |
+| `_log_request()` | 自定义辅助方法：打印 `[请求] 方法 完整 URL`（Host 头 + 原始路径） |
+| `_log_body(body)` | 自定义辅助方法：打印 `[请求体] JSON` |
 | `main()` | 解析 `--port`，创建 `DemoServer` 并 `serve_forever()`；捕获 Ctrl+C 关闭 |
 
 **几个容易看不懂的地方**：
 
 - `daemon_threads = True`：每个请求由一个线程处理；设为守护线程后，主程序退出时不等待这些线程收尾。`ThreadingHTTPServer` 默认已经是 `True`，这里显式写出来方便看清。
 - `allow_reuse_address = os.name != "nt"`：`os.name` 是操作系统名，Windows 为 `"nt"`、Linux/macOS 为 `"posix"`。这行在 Windows 上结果是 `False`（端口被占用时直接报错，避免两个进程静默绑定同一端口），在 Linux/macOS 上结果是 `True`（允许端口复用，Ctrl+C 后能立即重启）。
-- `def log_message(self, fmt, *args): pass`：父类每处理一个请求会调用它写访问日志；`fmt` 是格式字符串（format），`*args` 是填充参数（如请求行、状态码、大小）。这里重写为 `pass` 直接吞掉日志，保持输出干净。
-- `self.served_count = 0`：服务实例自己的请求计数器，启动为 0；每次 `/api/compute` 通过 `self.server.served_count += 1` 累加，`/api/status` 读它；只在内存里，重启归零。
+- `serve_forever(poll_interval=0.2)`：`serve_forever` 来自继承链上的 `socketserver.BaseServer`（`ThreadingHTTPServer` → `ThreadingMixIn` → `HTTPServer` → `TCPServer` → `BaseServer`）。它做四件事：把监听 socket 注册到 selector → 循环等待新连接 → 有连接就调用请求处理流程 → 一直运行到 `shutdown()` 被调用或被 Ctrl+C 中断。`select` 是 I/O 多路复用等待：交给操作系统监听 socket 是否“可读 / 有新连接”，不是数据库查询；没有连接时最多阻塞 `poll_interval` 秒（默认 `0.5`），有新连接会立即返回。`poll_interval` 不是请求处理间隔，也不控制响应时间；调小只会让关闭请求被更快检查到，代价是空闲时唤醒更频繁。
+- `def log_message(self, fmt, *args): pass`：这是重写父类已有方法；父类每处理一个请求会调用它写访问日志，`fmt` 是 format 的缩写，指格式字符串，`*args` 是填充参数（如请求行、状态码、大小）。这里重写为 `pass` 直接吞掉默认访问日志；请求方法和请求体改由自定义的 `_log_request()` / `_log_body()` 打印。
+- `do_GET` / `do_POST` / `_send_json`：`BaseHTTPRequestHandler` 没有默认的 `do_GET` / `do_POST`；父类 `handle_one_request` 按请求方法动态查找 `do_<METHOD>`，找不到就返回 501，子类只是按约定实现。`_send_json` 是本类新增的辅助方法，父类没有。
+- `self.path`：不是自己定义的属性；父类 `BaseHTTPRequestHandler.parse_request()` 解析请求行后把路径写入实例（同时写 `self.command`、`self.request_version` 等）。值可能带查询串，如 `/api/status?x=1`，所以代码用 `urllib.parse.urlsplit(self.path).path` 取纯路径。
+- `self.headers`：也是父类 `parse_request()` 解析**请求头**后写入的属性，类型是 `http.client.HTTPMessage`（类似字典，键名大小写不敏感）。`self.headers.get("Content-Length")` 读取客户端声明的请求体字节数；客户端没有带这个头时返回 `None`，所以代码写 `int(self.headers.get("Content-Length") or 0)` 兜底。注意它和响应头不是一回事：响应头是 `self.send_header(...)` 写出去的。
+- `self.rfile` / `self.wfile`：父类 `setup()` 把客户端 socket 连接包装成两个二进制文件对象：`self.rfile` 用 `'rb'` 模式读请求体（字节），`self.wfile` 用 `'wb'` 模式写响应体（字节）。`self.rfile.read(length)` 表示从请求流中读 `length` 个字节；TCP 是字节流、没有消息边界，请求体没有“读完”标记，所以要先用 `Content-Length` 知道读多少字节，再 `.decode("utf-8")` 还原成字符串，最后 `json.loads()` 解析成字典。
+- `self.server.served_count`：`self.server` 不是 `DemoHandler` 自己定义的属性。服务器收到请求后创建 `DemoHandler(request, client_address, self)`，第三个参数就是 `DemoServer` 实例；父类 `BaseHTTPRequestHandler.__init__` 把它保存为 `self.server`。`served_count` 在 `DemoServer.__init__` 里初始化为 0，所以所有请求处理函数通过 `self.server` 读写的是同一个服务级计数器，而不是每个请求各自一份；只在内存里，重启归零。
+- `json.dumps(..., ensure_ascii=False)`：`ensure_ascii` 控制非 ASCII 字符（如中文）是否转成 `\uXXXX`。默认 `True` 会把“中文”写成 `"\u4e2d\u6587"`；`False` 保留“中文”原样，再 `.encode("utf-8")` 写入响应体。是否开启不影响 `json.loads()` 解码结果，只影响传输文本的可读性和字节大小（中文 UTF-8 通常比 `\uXXXX` 更短）。性能上两者没有明显差别（本机 CPython 3.11 微基准差异在噪声内）；中文数据用 `ensure_ascii=False` 字节更少，通常也不会更慢。
+- `.encode("utf-8")` / `.decode("utf-8")`：`str` 是 Unicode 文本，网络和文件读写用 `bytes`。发送前用 `.encode("utf-8")` 把字符串编码成 UTF-8 字节串；接收后用 `.decode("utf-8")` 把字节串解码回字符串，再交给 `json.loads()`。`len(raw)` 得到的是字节数，所以 `Content-Length` 是 `len(raw)` 而不是字符数。
 - `# args = parser.parse_args(["--port", "8081"])`：调试预设。IDE 里取消这行注释，就会固定用 `8081` 端口、不用命令行传参；命令行运行时保持注释，使用真正的 `args = parser.parse_args()`。
 - `vars(args)`：`args` 是 `argparse.Namespace` 对象（如 `Namespace(port=8081)`）；`vars(args)` 把它的属性转成字典（`{'port': 8081}`）再打印，更直观。
 - `flush=True`：打印后立刻刷新输出缓冲区。服务端打印完马上进入 `serve_forever()` 阻塞，加它可保证启动日志立即出现；输出重定向到文件 / 管道时也能立刻看到。
 - `sys.stdout` / `sys.stderr`：`stdout` 是标准输出（放正常结果），`stderr` 是标准错误（放错误 / 诊断），默认都显示在终端，但它们是两条独立通道（重定向时可以分开）。`for stream in (sys.stdout, sys.stderr): stream.reconfigure(encoding="utf-8", errors="replace")` 把两者编码统一成 UTF-8：Windows 下输出被重定向到文件 / 管道时默认可能是 GBK，直接打印中文会乱码或抛 `UnicodeEncodeError`。
+- `server.server_address[1]`：`server_address` 是 `(host, port)` 元组，`[0]` 是监听地址、`[1]` 是实际监听端口。构造服务器时传 `--port 0` 会让系统选空闲端口，因此要用 `server.server_address[1]` 拼 URL 和打印监听地址，不能直接用 `args.port`（此时它是 0）。
+
+`serve_forever(poll_interval)` 的行为可以记成下面四行：
+
+| 情况 | `select(poll_interval)` 的行为 |
+|---|---|
+| 有新连接来了 | 立即返回，不用等 `poll_interval` |
+| 一直没有新连接 | 最多阻塞 `poll_interval` 秒，超时后返回空结果 |
+| 超时返回后 | 循环检查是否收到了 `shutdown()` 请求，执行 `service_actions()`，然后继续等 |
+| 结束条件 | `shutdown()` 被调用，或进程被 Ctrl+C 中断 |
 
 **注意事项**：
 
@@ -164,9 +191,27 @@ PY="/d/ProgramData/anaconda3/envs/quant311/python.exe"
 
 | 符号 | 作用 |
 |---|---|
-| `_OPENER` | 用 `ProxyHandler({})` 绕开系统代理，避免本地请求被代理拦截 |
-| `request(url, payload)` | 发 GET 或带 JSON body 的 POST，返回 `(状态码, dict)` |
-| `main()` | 解析 `--port`，发 3 个请求并打印，连接失败给出启动提示 |
+| `_OPENER` | `urllib.request.build_opener(ProxyHandler({}))` 创建可复用的请求发送器；空字典 `{}` 表示不使用任何代理，禁用系统 / 环境变量代理，避免本地 `127.0.0.1` 请求被环境代理拦截 |
+| `_build_request(url, payload)` | 构造 `Request`：`payload=None` 发 GET，否则转成 JSON 作为 POST 请求体 |
+| `request(url, payload)` | 方式一：用 `urllib.request.urlopen(req, ...)` 发送，走默认 opener（可能使用系统代理）；这里演示**不用 `with`**，在 `finally` 中手动 `resp.close()` |
+| `request_no_proxy(url, payload)` | 方式二：用自定义 `_OPENER.open(req, ...)` 发送，禁用系统 / 环境变量代理（本 demo 用这个）；这里用 **`with ... as resp`**，退出代码块自动 `close()` |
+| `get_health(base)` | 发 ① `GET /health` 并打印返回结果 |
+| `post_compute(base)` | 发 ② `POST /api/compute` 并打印 `served_by` / `pid` / `served_count` |
+| `get_status(base)` | 发 ③ `GET /api/status` 并打印服务端状态 |
+| `main()` | 解析 `--port`，按顺序调用 3 个请求函数，连接失败给出启动提示 |
+
+每个接口对应一个请求函数，`main()` 只负责参数解析、顺序编排和统一异常处理。
+
+`payload` 不是缩写，英文原义是“有效载荷”：在 HTTP 请求里指请求体携带的业务数据。客户端 `post_compute` 里的 `payload` 是 Python 字典，`_build_request()` 会把它转成 JSON 字符串放进 POST 请求体；服务端 `do_POST` 读取请求体后再解析回 JSON。GET 请求没有请求体，所以 `get_health` / `get_status` 不传 `payload`。
+
+发送 `Request` 的两种方式都写成了实际函数：
+
+- **不需要禁用代理**：`request()` 直接用 `urllib.request.urlopen(req, timeout=timeout)`，代码更短，使用默认 opener（可能读取系统 / 环境代理配置）；
+- **需要禁用系统 / 环境代理**（本 demo 访问 `127.0.0.1`）：`request_no_proxy()` 先构造 `_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))`，再用 `_OPENER.open(req, timeout=timeout)` 发送。
+
+两者都用 `_build_request()` 构造 `Request`（URL、方法、请求体），`get_health` / `post_compute` / `get_status` 调用的是 `request_no_proxy()`。
+
+`with` 与手动关闭的区别：`urlopen()` / `_OPENER.open()` 返回的 `HTTPResponse` 支持上下文管理器，`with ... as resp` 在代码块结束时自动调用 `resp.close()`，抛异常也会关闭；不用 `with` 时则要像 `request()` 那样自己 `try/finally` 中调用 `resp.close()`，否则可能遗漏关闭连接。两种写法效果等价，推荐优先用 `with`。
 
 ### 03_static_upstream.py（多进程 + 静态 upstream）
 

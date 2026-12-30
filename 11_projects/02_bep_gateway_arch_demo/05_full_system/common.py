@@ -59,7 +59,7 @@ class JsonHandler(BaseHTTPRequestHandler):
     """共用处理器：静默日志、JSON/文本响应、读体。"""
     protocol_version = "HTTP/1.1"
     def log_message(self, fmt, *args):
-        """禁用默认访问日志。"""
+        """禁用默认访问日志：fmt 是 format 的缩写，指格式字符串；*args 是填充参数。"""
     def read_body(self):
         n = int(self.headers.get("Content-Length") or 0)
         return self.rfile.read(n) if n > 0 else b""

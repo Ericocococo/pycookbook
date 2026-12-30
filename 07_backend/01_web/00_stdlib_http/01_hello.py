@@ -20,7 +20,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HOST = "127.0.0.1"
 PORT = 8000
-# 绕开系统代理，避免本地请求被环境代理拦截
+# urllib.request.ProxyHandler({})：创建代理处理器，空字典 {} 表示代理表为空、禁用系统/环境变量代理；
+#   ProxyHandler() 不传参数时会读取 HTTP_PROXY / HTTPS_PROXY 等系统代理配置
+# urllib.request.build_opener(...)：把这些处理器组装成可复用的 OpenerDirector 请求发送器
+# 这样访问 127.0.0.1 本地地址时不会被公司/系统代理拦截，避免请求失败
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
@@ -35,9 +38,10 @@ class Server(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    """请求处理器：重写 do_GET 处理 GET 请求。"""
+    """请求处理器：按父类约定实现 do_GET，并重写 log_message 关闭访问日志。"""
 
     def do_GET(self):
+        # self.path 由父类 BaseHTTPRequestHandler.parse_request() 解析请求行后写入
         if self.path != "/health":
             self.send_error(404, "Not Found")
             return
@@ -49,7 +53,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_message(self, fmt, *args):
-        """关闭默认访问日志：fmt 是格式字符串，*args 是填充参数。"""
+        """关闭默认访问日志：fmt 是 format 的缩写，指格式字符串；*args 是填充参数。"""
 
 
 def run_serve(port):
@@ -58,9 +62,13 @@ def run_serve(port):
     except (OSError, OverflowError) as exc:
         print(f"[错误] 端口 {port} 无法监听：{exc}")
         return 1
+    # server_address 是 (host, port) 元组，[1] 取实际监听端口；传 0 时由系统分配
     url = f"http://{HOST}:{server.server_address[1]}"
     print(f"[serve] 监听 {url}  Ctrl+C 退出", flush=True)
     try:
+        # serve_forever 来自父类 socketserver.BaseServer：注册监听 socket → 循环等待新连接 →
+        # 有连接就处理 → 直到 shutdown() 或 Ctrl+C；select 是 I/O 多路复用等待新连接，
+        # poll_interval 是等待的最长秒数（默认 0.5）
         server.serve_forever(poll_interval=0.2)
     except KeyboardInterrupt:
         print("\n[serve] 收到 Ctrl+C，正在关闭...")

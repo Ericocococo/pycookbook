@@ -35,9 +35,10 @@ class WorkerHandler(BaseHTTPRequestHandler):
     """worker 路由：/api/status、/api/compute。"""
 
     def log_message(self, fmt, *args):
-        """关闭默认访问日志：父类每处理一个请求会调用它，fmt 是格式字符串，*args 是填充参数。"""
+        """关闭默认访问日志：父类每处理一个请求会调用它；fmt 是 format 的缩写，指格式字符串，*args 是填充参数。"""
 
     def _send(self, status, payload):
+        # ensure_ascii=False：中文等非 ASCII 字符原样输出，不转成 \uXXXX
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")

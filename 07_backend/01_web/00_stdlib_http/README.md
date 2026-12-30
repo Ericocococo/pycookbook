@@ -37,7 +37,7 @@ python 01_hello.py
 演示两个标准库类的配合：
 
 - `ThreadingHTTPServer`：监听地址端口、接收连接、每个请求开一个线程；
-- `BaseHTTPRequestHandler`：解析 HTTP 请求方法/路径/请求头，自动调用 `do_GET()` / `do_POST()` 等。
+- `BaseHTTPRequestHandler`：解析 HTTP 请求方法/路径/请求头，按请求方法名调用子类实现的 `do_GET()` / `do_POST()` 等（父类没有默认实现，找不到时返回 501）。
 
 ### 参数
 
@@ -71,13 +71,14 @@ GET http://127.0.0.1:47231/health -> HTTP 200 {"status": "ok"}
 | 代码 | 含义 |
 |---|---|
 | `class Server(ThreadingHTTPServer)` | 继承标准库服务器：自动绑定端口、`accept` 连接、每请求开线程 |
-| `class Handler(BaseHTTPRequestHandler)` | 继承请求处理器：负责解析 HTTP 并分发到 `do_GET` / `do_POST` |
-| `def do_GET(self)` | 收到 GET 请求时调用；`self.path` 是请求路径 |
+| `class Handler(BaseHTTPRequestHandler)` | 继承请求处理器：复用 HTTP 解析与连接处理；父类按请求方法名调用 `do_GET` / `do_POST` |
+| `def do_GET(self)` | 按父类约定实现的方法（不是重写）：收到 GET 请求时被父类调用；`self.path` 是父类解析请求行后写入的请求路径 |
 | `self.send_response(200)` | 写 HTTP 状态码 |
 | `self.send_header(...)` / `self.end_headers()` | 写响应头，最后空行结束头 |
 | `self.wfile.write(body)` | 写响应体（需和 `Content-Length` 长度一致） |
+| `server.serve_forever(poll_interval=0.2)` | 启动服务循环（继承自 `socketserver.BaseServer`）；`poll_interval` 是 `select` 等待新连接的最长秒数（默认 `0.5`） |
 | `self.send_error(404, "Not Found")` | 返回 404 错误响应 |
-| `log_message(self, fmt, *args)` | 父类默认访问日志；重写为 `pass` 即关闭日志 |
+| `log_message(self, fmt, *args)` | 重写父类方法：父类默认访问日志；重写为 `pass` 即关闭日志 |
 | `vars(args)` | `argparse.Namespace` 转字典，方便打印参数 |
 | `flush=True` | 立即刷新输出缓冲区，不等程序结束 |
 
@@ -85,9 +86,15 @@ GET http://127.0.0.1:47231/health -> HTTP 200 {"status": "ok"}
 
 - `daemon_threads = True`：每个请求的线程是守护线程，主程序退出时不等待它们收尾（`ThreadingHTTPServer` 默认已是 True）。
 - `allow_reuse_address = os.name != "nt"`：`os.name` 在 Windows 上是 `"nt"`，Linux / macOS 上是 `"posix"`；Windows 关闭地址复用，避免两个进程静默绑定同一端口；其他系统开启，Ctrl+C 后可立即重启。
-- `log_message(self, fmt, *args)`：父类每处理一个请求会调用它写日志；`fmt` 是格式字符串，`*args` 是填充参数。重写为 `pass` 关闭访问日志。
+- `log_message(self, fmt, *args)`：这是重写父类已有方法；父类每处理一个请求会调用它写日志，`fmt` 是 format 的缩写，指格式字符串，`*args` 是填充参数。重写为 `pass` 关闭访问日志。
+- `do_GET` / `do_POST` / `_send_json` 的区别：`BaseHTTPRequestHandler` 并没有默认的 `do_GET` / `do_POST`，它由 `handle_one_request` 按请求方法动态查找 `do_<METHOD>`，找不到就返回 501；子类只是按这个约定实现方法。`_send_json` 则是子类自己新增的辅助方法，父类没有。
+- `self.path`：不是自己定义的属性，父类 `parse_request()` 解析请求行后写入实例（同时还会写 `self.command`、`self.request_version` 等）；值可能带查询串，如 `/health?x=1`。示例里直接判断 `self.path != "/health"`，所以带查询串会返回 404；需要忽略查询串时用 `urllib.parse.urlsplit(self.path).path`。
 - `sys.stdout` / `sys.stderr`：标准输出 / 标准错误，默认都显示在终端，但属于两条独立通道；这里把两者一起 `reconfigure(encoding="utf-8", errors="replace")`，避免 Windows 重定向到文件或管道时按 GBK 编码导致中文乱码 / 报错。
+- `_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))`：`build_opener()` 创建可复用的请求发送器；`ProxyHandler({})` 传入空代理映射，表示禁用系统 / 环境变量代理，避免访问 `127.0.0.1` 时被环境里的 HTTP 代理拦截。
+- `server.server_address[1]`：`server_address` 是 `(host, port)` 元组，`[0]` 是监听地址、`[1]` 是实际监听端口。构造服务器时传 `port=0` 会让系统选一个空闲端口，所以要把 `args.port` 换成 `server.server_address[1]` 才能拼出真实 URL。
 - `Content-Length` 必须等于响应体字节数；设置 `Content-Length` 后再 `wfile.write(body)`，客户端才知道响应什么时候结束。
+- HTTP 响应结构是固定的四段：状态行（`send_response` 写入，同时带默认 `Server`/`Date` 头）→ 响应头（每个 `send_header` 写一行）→ 空行（`end_headers` 写入）→ 响应体（`wfile.write` 写入）。必须先 `end_headers()` 再写 body；`send_header` 必须在 `send_response` 之后、`end_headers` 之前调用。
+- `server.serve_forever(poll_interval=0.2)`：`serve_forever` 继承自 `socketserver.BaseServer`，负责注册监听 socket → 循环等待新连接 → 有连接就处理 → 直到 `shutdown()` 或 Ctrl+C；`select` 是 I/O 多路复用等待新连接（不是数据库查询），`poll_interval` 是等待的最长秒数（默认 `0.5`），不是请求处理间隔。
 - `http.server` 只适合教学和轻量工具，生产后端请用 Flask / FastAPI / Tornado / Sanic 等框架，并配 gunicorn / uvicorn / nginx。
 
 ## 前置知识与下一步
